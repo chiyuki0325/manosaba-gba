@@ -331,6 +331,19 @@ int main()
     finish(recovered);
     assert(page[save_payload_offset] == 0x77);
 
+    // A valid global-journal page in the progress pool is stale, not an
+    // unknown manual record; it must not quarantine all writes.
+    flash.fill(255);
+    v5(14, save_global_slot, 5000, 120, 0x5c);
+    v5(30, save_global_slot, 5001, 120, 0x77);
+    save_store stray_global;
+    assert(stray_global.mount(signature));
+    assert(!stray_global.writes_paused());
+    assert(stray_global.status(save_global_slot) == save_slot_status::valid);
+    assert(stray_global.begin_read(save_global_slot, page));
+    finish(stray_global);
+    assert(page[save_payload_offset] == 0x77);
+
     std::printf(
         "PASS: 27 manual + auto/retry, one-sector v5, legacy auto/retry mapping and %u legacy migration power cuts\n",
         migrate_cuts + 1);

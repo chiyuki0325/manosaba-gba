@@ -110,6 +110,10 @@ bool save_store::scan(int witness, uint32_t expected_header)
         int slot = logical_slot(h, p);
         if (slot < 0)
         {
+            // A valid global-journal record in the progress pool cannot be a
+            // progress slot. It is stale, not an unknown manual record.
+            if (h.slot == save_global_slot && p < record_pages)
+                continue;
             stable = false;
             continue;
         }
