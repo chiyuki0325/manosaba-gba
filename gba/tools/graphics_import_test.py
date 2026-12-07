@@ -93,6 +93,40 @@ class StageCorpusImportTest(unittest.TestCase):
         self.assertEqual(events[0]['params']['Visible'],1)
         self.assertEqual(output[1:],events[1:])
 
+    def test_split_window_infers_plane_only_from_its_authored_layer(self):
+        from graphics_program import presentation_events
+        events=[
+            dict(op='SpawnExtended',line=1,params=dict(Path='MaskingRectangle',Params=['40','200','true','0.3','#000000'])),
+            dict(op='ModifyBackgroundExtended',line=2,params=dict(AppearanceAndTransition='14_1',SubId='Front')),
+            dict(op='ModifyCharacterExtended',line=3,params=dict(IdAndAppearance='Ema.Pensive1',SubId='Front')),
+            dict(op='DestroySpawnedExtended',line=4,params=dict(Path='MaskingRectangle')),
+            dict(op='SpawnExtended',line=5,params=dict(Path='MaskingRectangle',Params=['68','37','true','0','#00000000'])),
+            dict(op='ModifyCharacterExtended',line=6,params=dict(IdAndAppearance='Noah.Normal1')),
+            dict(op='ModifyBackgroundExtended',line=7,params=dict(AppearanceAndTransition='SolidColor',SubId='Middle')),
+        ]
+        output=presentation_events(events)
+        self.assertEqual(output[0]['params']['SubId'],'Front')
+        self.assertEqual(output[3]['params']['SubId'],'Front')
+        self.assertNotIn('SubId',output[4]['params'])
+
+    def test_split_window_destroy_removes_only_its_foreground(self):
+        from export_gba_stage import compile_stage,PROPS
+        events=[
+            dict(op='ModifyBackgroundExtended',line=1,params=dict(AppearanceAndTransition='13_1')),
+            dict(op='SpawnExtended',line=2,params=dict(Path='MaskingRectangle',SubId='Front',Params=['40','200','true','0.5','#000000'])),
+            dict(op='ModifyBackgroundExtended',line=3,params=dict(AppearanceAndTransition='14_1',SubId='Front')),
+            dict(op='ModifyCharacterExtended',line=4,params=dict(IdAndAppearance='Ema.Normal1',SubId='Front')),
+            dict(op='HideActors',line=5,params=dict(ActorIds=['Ema-Front'])),
+            dict(op='DestroySpawnedExtended',line=6,params=dict(Path='MaskingRectangle',SubId='Front',Params=['0.5'])),
+        ]
+        program=compile_stage(events,{9:9},{('MainBackground','13_1'):20,('MainBackground','14_1'):21},{2:20000},1,2,{0:9})
+        images={target:value for value,first,count,kind,target,prop,flags in program['commands'] if kind==0}
+        first,count,_=program['events'][program['event_lines'][6]]
+        faded={images[command[4]] for command in program['commands'][first:first+count]
+               if command[3]==1 and command[5]==PROPS.index('opacity') and command[0]==0}
+        self.assertIn(21,faded)
+        self.assertNotIn(20,faded)
+
     def test_pose_changes_cut_but_entrances_and_backgrounds_still_animate(self):
         from export_gba_stage import compile_stage, PROPS
         events=[
@@ -175,6 +209,7 @@ class StageCorpusImportTest(unittest.TestCase):
 
     def test_all_playable_chapters_compile(self):
         from graphics_project import source_paths
+        from graphics_program import presentation_events
         from export_gba_stage import compile_stage
         cache=ContentCache()
         for path in source_paths():
@@ -182,9 +217,10 @@ class StageCorpusImportTest(unittest.TestCase):
             if not chapter['playable']: continue
             mapping={i:i+100 for i in range(len(chapter['characters']))}
             backgrounds={(r['namespace'],r['appearance']):j+10000 for j,r in enumerate(chapter['backgrounds'])}
-            rectangles={e['line']:20000+e['line'] for e in chapter['events'] if e['op']=='SpawnExtended' and e.get('params',{}).get('Path')=='MaskingRectangle'}
+            events=presentation_events(chapter['events'])
+            rectangles={e['line']:20000+e['line'] for e in events if e['op']=='SpawnExtended' and e.get('params',{}).get('Path')=='MaskingRectangle'}
             with self.subTest(script=chapter['path']):
-                result=compile_stage(chapter['events'],{v:v for v in mapping.values()},backgrounds,rectangles,1,2,mapping,script_path=chapter['path'])
+                result=compile_stage(events,{v:v for v in mapping.values()},backgrounds,rectangles,1,2,mapping,script_path=chapter['path'])
                 self.assertLess(len(result['events']),65536)
                 self.assertLess(len(result['keys']),65536)
 

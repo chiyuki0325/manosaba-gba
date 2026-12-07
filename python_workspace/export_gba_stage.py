@@ -244,8 +244,20 @@ def compile_stage(events,char_textures,backgrounds,rectangles,white,black,mappin
         elif op=='DestroySpawnedExtended' and p.get('Path')=='MaskingRectangle':
             key='MaskingRectangle'+('-'+p['SubId'] if p.get('SubId') else '')
             if key in assigned:
-                tween(assigned[key],'opacity',0,float(p.get('Params',['.35'])[0]))
+                duration=float(p.get('Params',['.35'])[0])
+                tween(assigned[key],'opacity',0,duration)
                 states[key]['visible']=False
+                # A clipped foreground is only part of the shot while its window
+                # exists. Leaving it visible after the window opens it across the
+                # main background, the following scene, and execution pages.
+                plane={'middle':1,'front':2,'forefront':3}.get(p.get('SubId','').lower(),0)
+                for other,slot in assigned.items():
+                    if slot<SCENERY_FIRST or other.startswith('MaskingRectangle') or not states[other]['visible']:
+                        continue
+                    suffix=other.rpartition('-')[2].lower()
+                    if other.rpartition('-')[1] and {'middle':1,'front':2,'forefront':3}.get(suffix)==plane:
+                        tween(slot,'opacity',0,duration)
+                        states[other]['visible']=False
         elif op=='DestroySpawnedExtended' and p.get('Path')=='Blur':
             for slot in set(assigned.values()): tween(slot,'blur',0,numeric(p.get('Duration',.35)))
         elif op=='SpawnExtended' and p.get('Path') in ('ShakeBackground','ShakeCamera'):

@@ -85,6 +85,58 @@ static void adv27_cutins(unsigned banks, const char* directory)
         screenshot(directory, name);
     }
 }
+static void adv26_cutdown(unsigned banks, const char* directory)
+{
+    debug_boot();
+    press(KEY_DOWN);
+    press(KEY_A);
+    for (int i = 0; i < 157 / 6; ++i)
+        press(KEY_RIGHT);
+    for (int i = 0; i < 157 % 6; ++i)
+        press(KEY_DOWN);
+    press(KEY_A);
+    expect(metric(4) == 172, "enter Act 2 chapter 1 ADV26");
+    unsigned bank = banks + 172 * 24, events = core->busRead32(core, bank + 12);
+    unsigned stage = stage_player_at(bank), front, mask;
+    image_command(bank, 44, &front);
+    image_command(bank, 43, &mask);
+    unsigned front_entity = stage + 8 + 60 * front, mask_entity = stage + 8 + 60 * mask;
+    unsigned line = core->busRead16(core, events + 6 * metric(5) + 4);
+    for (int presses = 0; presses < 100 && line < 51; ++presses)
+    {
+        press(KEY_A);
+        line = core->busRead16(core, events + 6 * metric(5) + 4);
+    }
+    expect(line == 51, "reach ADV26 split dialogue");
+    expect(core->busRead32(core, front_entity + 16) == 256u, "ADV26 foreground visible during split");
+    for (int presses = 0; presses < 100 && line < 63; ++presses)
+    {
+        press(KEY_A);
+        line = core->busRead16(core, events + 6 * metric(5) + 4);
+    }
+    expect(line == 63, "advance past ADV26 split");
+    expect(core->busRead32(core, front_entity + 16) == 0u &&
+               core->busRead32(core, mask_entity + 16) == 0u,
+           "ADV26 foreground exits with its window");
+    screenshot(directory, "adv26-after-split");
+    int held = 0;
+    for (int presses = 0; presses < 200 && line < 188; ++presses)
+    {
+        if (line >= 167 && line < 188 && !held)
+        {
+            key_frames(KEY_A, 500);
+            held = 1;
+            line = core->busRead16(core, events + 6 * metric(5) + 4);
+        }
+        if (line >= 188)
+            break;
+        press(KEY_A);
+        line = core->busRead16(core, events + 6 * metric(5) + 4);
+    }
+    expect(line == 188, "reach ADV26 execution announcement");
+    expect(core->busRead32(core, front_entity + 16) == 0u, "ADV26 foreground stays out of execution");
+    screenshot(directory, "adv26-execution");
+}
 int main(int argc, char** argv)
 {
     expect(argc == 4, "ROM output graphics_profile");
@@ -132,6 +184,8 @@ int main(int argc, char** argv)
     puts("PASS: real ADV02 background switch, covered-layer recovery and re-cover");
     adv27_cutins(banks, argv[2]);
     puts("PASS: ADV27 court cut-ins, picnic and Warden");
+    adv26_cutdown(banks, argv[2]);
+    puts("PASS: ADV26 split foreground exits with its window");
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
     mLogSetDefaultLogger(NULL);
