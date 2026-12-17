@@ -151,14 +151,17 @@ void save_system::setting(int index, int value)
         _global.settings = uint8_t((_global.settings & ~4) | (value ? 0 : 4));
     else if (index == 4)
         _global.settings = uint8_t((_global.settings & ~8) | (value ? 0 : 8));
-    _global_dirty = true;
+    _jobs[global].change();
 }
 void save_system::new_story()
 {
     _seed_size = 0;
-    _seed_script = _auto_script = _auto_attempt = -1;
+    _seed_script = _auto_target = -1;
     _seed_pc = 0;
-    _seed_dirty = false;
+    _jobs[automatic].discard();
+    _jobs[retry].discard();
+    _ignore_flight = _operation == auto_write || _operation == retry_write || _operation == compact_read ||
+                     _operation == compact_write;
     close();
 }
 void save_system::close()
@@ -206,8 +209,42 @@ void save_system::mark(const char* message)
     _notice = 90;
     _paint = 5;
 }
+unsigned save_system::warning_bits() const
+{
+    if (_store.writes_paused())
+        return 32;
+    unsigned bits = (_store.no_safe_spare(save_auto_slot) ? 8u : 0u) |
+                    (_store.no_safe_spare(save_global_slot) || _global_untrusted ? 16u : 0u);
+    for (int i = 0; i < job_count; ++i)
+        if (_jobs[i].unconfirmed)
+            bits |= 1u << i;
+    return bits;
+}
+const char* save_system::storage_message() const
+{
+    unsigned bits = warning_bits();
+    if (bits & 32)
+        return "无法确认存档信息";
+    if (bits & 8)
+        return "无安全空页，进度未保存";
+    if (bits & (16 | (1 << global)))
+        return "设置或收集未保存";
+    if (bits & (1 << automatic))
+        return "自动存档未更新";
+    return "重试起点未保存";
+}
 bool save_system::write(story_scene& scene, int slot, operation kind)
 {
+    _invalid_snapshot = false;
+    if (_store.no_safe_spare(slot))
+    {
+        if (kind == manual_write)
+            list(true);
+        mark(storage_message());
+        if (kind == manual_write)
+            _paint = 0;
+        return false;
+    }
     if (_store.needs_compaction(slot))
     {
         if (compact(slot, kind))
@@ -226,6 +263,7 @@ bool save_system::write(story_scene& scene, int slot, operation kind)
     save_runtime.snapshot_work = unsigned(bn::core::current_cpu_ticks()) - begin;
     if (size < 0)
     {
+        _invalid_snapshot = true;
         mark("无法保存当前状态");
         return false;
     }
@@ -237,14 +275,12 @@ bool save_system::write(story_scene& scene, int slot, operation kind)
     {
         if (kind == manual_write)
             list(true);
-        mark("保存失败，本次进度未保存");
+        mark(_store.no_safe_spare(slot) ? storage_message() : "保存失败，本次进度未保存");
         if (kind == manual_write)
             _paint = 0;
         return false;
     }
     _operation = kind;
-    if (kind == auto_write)
-        _auto_attempt = scene.script();
     _last_progress = -1;
     return true;
 }
@@ -301,7 +337,7 @@ void save_system::unlock_gallery_asset(int asset)
     if (gallery_images[index].asset != asset || gallery_unlocked(index))
         return;
     _global.gallery[index / 8] |= uint8_t(1u << (index % 8));
-    _global_dirty = true;
+    _jobs[global].change();
     ++_gallery_revision;
 }
 void save_system::unlock_music(uint32_t key)
@@ -313,7 +349,7 @@ void save_system::unlock_music(uint32_t key)
     if (bit < 0 || music_unlocked(bit))
         return;
     _global.music[bit / 8] |= uint8_t(1u << (bit % 8));
-    _global_dirty = true;
+    _jobs[global].change();
     ++_music_revision;
 }
 void save_system::observe(story_scene& scene, bool ready)
@@ -340,6 +376,9 @@ void save_system::observe(story_scene& scene, bool ready)
 void save_system::tick(story_scene& scene, bool gameplay)
 {
     observe(scene, true);
+    for (auto& pending : _jobs)
+        if (pending.delay)
+            --pending.delay;
     if (_notice && !--_notice)
     {
         _message = "";
@@ -349,9 +388,15 @@ void save_system::tick(story_scene& scene, bool gameplay)
     if (!_global_checked)
     {
         _global_checked = true;
-        if (_store.status(save_global_slot) == save_slot_status::valid && buffer() &&
-            _store.begin_read(save_global_slot, _buffer))
-            _operation = global_read;
+        if (_store.status(save_global_slot) == save_slot_status::valid)
+        {
+            if (buffer() && _store.begin_read(save_global_slot, _buffer))
+                _operation = global_read;
+            else
+                _global_untrusted = true;
+        }
+        else if (_store.status(save_global_slot) != save_slot_status::empty)
+            _global_untrusted = true;
     }
     int script;
     unsigned pc;
@@ -363,7 +408,7 @@ void save_system::tick(story_scene& scene, bool gameplay)
             _seed_size = unsigned(count);
             _seed_script = script;
             _seed_pc = pc;
-            _seed_dirty = true;
+            _jobs[retry].change();
         }
     }
     int bad = gameplay ? scene.bad_end_id() : 0;
@@ -373,7 +418,7 @@ void save_system::tick(story_scene& scene, bool gameplay)
         if (!(_global.endings[i / 8] & mask))
         {
             _global.endings[i / 8] |= uint8_t(mask);
-            _global_dirty = true;
+            _jobs[global].change();
         }
     }
     int entry = gameplay ? scene.reading_book_entry() : -1;
@@ -383,7 +428,7 @@ void save_system::tick(story_scene& scene, bool gameplay)
         if (!(_global.book[i / 8] & mask))
         {
             _global.book[i / 8] |= uint8_t(mask);
-            _global_dirty = true;
+            _jobs[global].change();
         }
     }
     if (_operation != none && !_store.busy())
@@ -413,24 +458,25 @@ void save_system::tick(story_scene& scene, bool gameplay)
             int slot = _pending_slot;
             _operation = _pending_operation = none;
             _pending_slot = _compact_slot = -1;
+            if (_ignore_flight)
+            {
+                _ignore_flight = false;
+                return;
+            }
+            if (pending == auto_write || pending == retry_write)
+            {
+                // Re-enter the scheduler after compaction: script/seed may
+                // have changed while the legacy record was being converted.
+                if (failed)
+                    _jobs[pending == auto_write ? automatic : retry].finish(_flight_revision, false);
+                return;
+            }
             if (failed)
             {
                 mark("保存失败");
                 return;
             }
-            if (pending == retry_write)
-            {
-                std::memcpy(_buffer + save_payload_offset, _seed, _seed_size);
-                if (_store.begin_write(slot, _buffer, _seed_size, 0, scene.save_info()))
-                {
-                    _operation = retry_write;
-                    _seed_dirty = false;
-                }
-                else
-                    mark("保存失败");
-            }
-            else
-                write(scene, slot, pending);
+            write(scene, slot, pending);
             return;
         }
         if (_operation == global_read && !failed &&
@@ -448,12 +494,25 @@ void save_system::tick(story_scene& scene, bool gameplay)
             ++_gallery_revision;
             ++_music_revision;
         }
-        if (_operation == auto_write && !failed)
-            _auto_script = _auto_attempt;
+        else if (_operation == global_read)
+            _global_untrusted = true;
+        if (!_ignore_flight && (_operation == auto_write || _operation == retry_write || _operation == global_write))
+        {
+            unsigned before = warning_bits();
+            int id = _operation == auto_write ? automatic : _operation == retry_write ? retry : global;
+            _jobs[id].finish(_flight_revision, !failed);
+            if (active() && _paint == 6 && before != warning_bits())
+                _paint = 5;
+        }
+        _ignore_flight = false;
         if (_operation == manual_write)
         {
             if (!failed)
+            {
                 play_ui_sound(ui_sound::save);
+                for (auto& pending : _jobs)
+                    pending.failures = pending.delay = 0;
+            }
             _confirm = 0;
             list(true);
             mark(failed ? "保存失败，本次进度未保存" : "已保存");
@@ -463,47 +522,53 @@ void save_system::tick(story_scene& scene, bool gameplay)
         if (_view < 0 || _view == 2)
             free_buffer();
     }
-    if (!_store.available() || _store.writes_paused() || _operation != none)
+    if (!_store.available() || _store.writes_paused())
         return;
-    if (gameplay && scene.script() != _auto_attempt)
-        _auto_attempt = -1;
-    if (gameplay && scene.script() != _auto_script && scene.script() != _auto_attempt && scene.auto_save_ready())
+    bool auto_ready = gameplay && (_auto_target != scene.script() || _jobs[automatic].dirty) && scene.auto_save_ready();
+    if (auto_ready && scene.script() != _auto_target)
     {
+        _auto_target = scene.script();
+        _jobs[automatic].change();
         unsigned id = unsigned(scene.script());
-        if (id < 512)
+        if (id < 512 && !(_global.scripts[id / 8] & (1u << (id % 8))))
         {
             unsigned bit = 1u << (id % 8);
             _global.scripts[id / 8] |= uint8_t(bit);
-            _global_dirty = true;
-        }
-        _auto_attempt = scene.script();
-        write(scene, save_auto_slot, auto_write);
-    }
-    else if (gameplay && _seed_dirty && buffer())
-    {
-        if (_store.needs_compaction(save_retry_slot))
-        {
-            if (!compact(save_retry_slot, retry_write))
-                mark("保存失败");
-            return;
-        }
-        std::memcpy(_buffer + save_payload_offset, _seed, _seed_size);
-        save_metadata metadata = scene.save_info();
-        if (_store.begin_write(save_retry_slot, _buffer, _seed_size, 0, metadata))
-        {
-            _operation = retry_write;
-            _seed_dirty = false;
+            _jobs[global].change();
         }
     }
-    else if (_global_dirty && !_editing_settings && (_view < 0 || _view == 2) && buffer())
+    if (_operation != none || _warning_open || (_view >= 0 && _view != 2))
+        return;
+    for (int i = 0; i < job_count; ++i)
     {
-        std::memcpy(_buffer + save_payload_offset, &_global, sizeof(_global));
-        save_metadata metadata{};
-        if (_store.begin_write(save_global_slot, _buffer, sizeof(_global), 0, metadata))
+        int id = (_next_job + i) % job_count;
+        int slot = id == automatic ? save_auto_slot : id == retry ? save_retry_slot : save_global_slot;
+        auto& pending = _jobs[id];
+        if (!pending.ready() || _store.no_safe_spare(slot) || (id == automatic && !auto_ready) ||
+            (id == retry && !gameplay) || (id == global && (_editing_settings || _global_untrusted)))
+            continue;
+        _next_job = (id + 1) % job_count;
+        _flight_revision = pending.revision;
+        bool started = false;
+        if (id == automatic)
+            started = write(scene, slot, auto_write);
+        else if (id == retry && _store.needs_compaction(slot))
+            started = compact(slot, retry_write);
+        else if (buffer())
         {
-            _operation = global_write;
-            _global_dirty = false;
+            unsigned size = id == retry ? _seed_size : sizeof(_global);
+            const void* source = id == retry ? static_cast<const void*>(_seed) : &_global;
+            std::memcpy(_buffer + save_payload_offset, source, size);
+            started = _store.begin_write(slot, _buffer, size, 0, {});
+            if (started)
+                _operation = id == retry ? retry_write : global_write;
         }
+        if (!started)
+        {
+            pending.finish(_flight_revision, false, id == automatic && _invalid_snapshot);
+            free_buffer();
+        }
+        break;
     }
 }
 void save_system::pump()
@@ -554,6 +619,8 @@ save_ui_result save_system::update(story_scene& scene, bool ready)
         _seed_size = seed;
         if (seed)
             std::memcpy(_seed, _buffer + save_payload_offset + length, seed);
+        _jobs[retry].discard();
+        _jobs[automatic].discard();
         if (_seed_size)
         {
             save_archive reader(_seed, int(_seed_size), true);
@@ -561,7 +628,7 @@ save_ui_result save_system::update(story_scene& scene, bool ready)
             reader.fixed(flags);
             reader.fixed(_seed_script);
             reader.fixed(_seed_pc);
-            _seed_dirty = true;
+            _jobs[retry].change();
         }
         else
         {
@@ -569,14 +636,14 @@ save_ui_result save_system::update(story_scene& scene, bool ready)
             _seed_pc = 0;
         }
         play_ui_sound(ui_sound::load);
-        _auto_script = scene.script();
-        _auto_attempt = -1;
+        _auto_target = scene.script();
         close();
         return save_ui_result::loaded;
     }
     if (warning_pending())
     {
-        _warning_seen = _warning_open = true;
+        _warning_seen |= warning_bits();
+        _warning_open = true;
         _confirm = _notice = 0;
         _paint = 0;
         _preview_row = -1;
@@ -1080,10 +1147,23 @@ void save_system::draw(text_canvas& canvas, story_scene& scene)
             canvas.restore(0, 0, 240, 160);
             if (_warning_open)
             {
-                canvas.text(90, 36, "已暂停存档", text_canvas::accent, 222, 51);
-                canvas.text(42, 62, "无法确认存档信息。", text_canvas::white, 225, 77);
-                canvas.text(42, 80, "为保护旧档，已停止写入。", text_canvas::white, 225, 95);
-                canvas.text(42, 98, "本次游戏不会自动保存。", text_canvas::white, 225, 113);
+                canvas.text(78, 36, _store.writes_paused() ? "已暂停存档" : "存档提醒", text_canvas::accent, 222, 51);
+                canvas.text(28, 62, storage_message(), text_canvas::white, 230, 77);
+                if (_store.writes_paused())
+                    canvas.text(28, 80, "为保护旧档，已停止写入。", text_canvas::white, 230, 95);
+                else if (_store.no_safe_spare(save_auto_slot))
+                    canvas.text(28, 80, "请先备份原存档。", text_canvas::white, 230, 95);
+                if (!_store.writes_paused() && _store.status(save_auto_slot) == save_slot_status::valid)
+                {
+                    save_metadata meta;
+                    if (_store.metadata(save_auto_slot, meta))
+                    {
+                        char title[48];
+                        chapter(title, sizeof(title), meta);
+                        canvas.text(28, 102, "自动档：", text_canvas::muted, 86, 117);
+                        canvas.text(84, 102, title, text_canvas::white, 235, 117);
+                    }
+                }
                 key(canvas, 98, 144, 0, "确认");
             }
             else
@@ -1203,6 +1283,8 @@ void save_system::draw(text_canvas& canvas, story_scene& scene)
         canvas.restore(0, 144, 240, 16);
         if (_notice)
             canvas.text(72, 145, _message, text_canvas::muted, 238, 159);
+        else if (!_confirm && warning_bits())
+            canvas.text(16, 145, storage_message(), text_canvas::accent, 238, 159);
         else if (_view == 2 || _confirm)
         {
             key(canvas, 66, 144, 0, "确认");

@@ -1,6 +1,7 @@
 #ifndef MANOSABA_SAVE_SYSTEM_H
 #define MANOSABA_SAVE_SYSTEM_H
 #include "save_store.h"
+#include "save_pending.h"
 #include "gallery_data.h"
 #include "music_room_data.h"
 #include "dialogue_page.h"
@@ -77,7 +78,7 @@ class save_system
     }
     bool warning_pending() const
     {
-        return _store.writes_paused() && !_warning_seen && !busy();
+        return (warning_bits() & ~_warning_seen) && !busy();
     }
     void return_after_warning()
     {
@@ -129,7 +130,20 @@ class save_system
     uint8_t* _buffer = nullptr;
     uint8_t _seed[save_seed_limit];
     unsigned _seed_size = 0, _seed_pc = 0;
-    int _seed_script = -1, _auto_script = -1, _auto_attempt = -1;
+    int _seed_script = -1, _auto_target = -1;
+    enum job
+    {
+        automatic,
+        retry,
+        global,
+        job_count
+    };
+    save_pending _jobs[job_count];
+    unsigned _flight_revision = 0;
+    int _next_job = automatic;
+    bool _global_untrusted = false, _invalid_snapshot = false, _ignore_flight = false;
+    unsigned warning_bits() const;
+    const char* storage_message() const;
     enum operation
     {
         none,
@@ -158,14 +172,15 @@ class save_system
     int _view = -1, _pause = 0, _selected[2] = {}, _first = 0, _paint = 0, _confirm = 0, _confirm_choice = 0,
         _notice = 0, _last_progress = -1;
     bool _load_only = false, _editing_settings = false;
-    bool _failure = false, _seed_dirty = false, _global_dirty = false, _remembered = false;
+    bool _failure = false, _remembered = false;
     advance_button _advance;
     save_metadata _rows[2];
     bn::optional<bn::sprite_ptr> _thumbs[2];
     bn::optional<bn::sprite_tiles_ptr> _thumb_tiles[2];
     bn::optional<bn::sprite_palette_ptr> _thumb_palettes[2];
     bool _global_checked = false, _load_ready = false;
-    bool _warning_open = false, _warning_seen = false, _warning_resume = false, _clear_panel = false;
+    unsigned _warning_seen = 0;
+    bool _warning_open = false, _warning_resume = false, _clear_panel = false;
     int _preview_row = -1, _preview_line = 0, _row_line = 0;
     int _line_offset = 0, _line_x = 78;
     int _painted_pause = -1;

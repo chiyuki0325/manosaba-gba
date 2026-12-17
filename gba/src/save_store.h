@@ -71,6 +71,10 @@ class save_store
     {
         return _writes_paused;
     }
+    bool no_safe_spare(int slot) const
+    {
+        return _blocked_pools & (slot == save_global_slot ? 2 : 1);
+    }
     unsigned progress() const;
     unsigned length() const
     {
@@ -122,6 +126,7 @@ class save_store
     int _slot = 0, _page = 0, _watchdog = 0;
     bool _available = false, _failed = false, _pending = false, _pending_erase = false;
     bool _writes_paused = false;
+    uint8_t _blocked_pools = 0;
 #if MANOSABA_SAVE_SRAM
     int _repair_slot = -1;
     unsigned _repair_used = 0;

@@ -188,6 +188,44 @@ static TEST_UNUSED unsigned records(const void* data, int logical)
     return count;
 }
 #ifndef MANOSABA_SAVE_LIBRARY
+#if !MANOSABA_TEST_SRAM
+static void first_auto_retry(void)
+{
+    core->setKeys(core, KEY_A);
+    frames(4);
+    core->setKeys(core, 0);
+    int damaged = 0, acknowledged = 0;
+    for (int frame = 0; frame < 3600; ++frame)
+    {
+        frames(1);
+        uint8_t* media = ((struct GBA*)core->board)->memory.savedata.data;
+        if (!media)
+            continue;
+        for (int p = 0; p < 30 && damaged < 2; ++p)
+        {
+            uint8_t* h = media + record_address(p);
+            if (!memcmp(h, "MNSV", 4) && h[22] == MANUAL_SLOTS && h[63] == 255)
+            {
+                h[0] = 0; // Reject the first candidate and its in-transaction alternate.
+                ++damaged;
+            }
+        }
+        save_runtime_profile s = state();
+        if (damaged == 2 && !acknowledged && s.view == 2 && s.paint == 6 && !s.busy)
+        {
+            screenshot(output, "auto-not-saved");
+            frames(30); // Let the warning upload finish and arm the confirmation key.
+            tap(KEY_A);
+            acknowledged = 1;
+        }
+        if (acknowledged && (int)s.view < 0 && !s.busy && records(media, MANUAL_SLOTS))
+            return;
+    }
+    fprintf(stderr, "auto retry: faults=%d acknowledged=%d view=%d paint=%u op=%u script=%u\n", damaged, acknowledged,
+            (int)state().view, state().paint, state().operation, state().script);
+    expect(0, "same script reports failed auto-save and later commits without further dialogue input");
+}
+#endif
 int main(int argc, char** argv)
 {
     expect(argc == 6, "ROM output save_address trial_address graphics_address");
@@ -211,7 +249,11 @@ int main(int argc, char** argv)
     expect(mCoreLoadFile(core, argv[1]), "load ROM");
     debug_boot();
     adv04_selector();
+#if MANOSABA_TEST_SRAM
     press(KEY_A);
+#else
+    first_auto_retry();
+#endif
     frames(300);
     expect(state().available, "save backend is available");
     unsigned pc = state().pc, script = state().script;

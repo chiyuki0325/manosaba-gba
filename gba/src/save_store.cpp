@@ -89,6 +89,7 @@ bool save_store::mount(uint32_t signature)
     _next_page = 0;
     _writes_paused = false;
     _global_verified = false;
+    _blocked_pools = 0;
     for (auto& s : _slots)
         s = {};
     _available = flash_driver::detect();
@@ -204,7 +205,15 @@ bool save_store::choose_spare(int slot, int avoid)
     while (true)
     {
         _page = spare(slot, excluded);
-        if (_page < 0 || needs_compaction(slot))
+        if (_page < 0)
+        {
+            // Only quarantine the pool after an unrestricted search. A retry may
+            // have excluded the sole usable sector just for this transaction.
+            if (avoid < 0)
+                _blocked_pools |= slot == save_global_slot ? 2 : 1;
+            return false;
+        }
+        if (needs_compaction(slot))
             return false;
         _address = address(slot, _page);
         int sector = int(_address / save_page_size);
@@ -263,8 +272,9 @@ bool save_store::choose_spare(int slot, int avoid)
 }
 bool save_store::begin_write(int slot, uint8_t* page, unsigned size, unsigned seed_size, const save_metadata& metadata)
 {
-    if (!_available || _writes_paused || busy() || size > save_state_limit || seed_size > save_seed_limit ||
-        size + seed_size > save_page_size - save_payload_offset || !choose_spare(slot, -1))
+    if (!_available || _writes_paused || no_safe_spare(slot) || busy() || size > save_state_limit ||
+        seed_size > save_seed_limit || size + seed_size > save_page_size - save_payload_offset ||
+        !choose_spare(slot, -1))
         return false;
     _slot = slot;
     _buffer = page;
@@ -515,6 +525,7 @@ void save_store::frame()
 {
     if (busy() && _pending && ++_watchdog > 300)
     {
+        _writes_paused = true; // The chip never acknowledged the last command.
         _failed = true;
         _phase = idle;
     }

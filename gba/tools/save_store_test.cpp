@@ -1,4 +1,5 @@
 #include "save_store.h"
+#include "save_pending.h"
 #include "flash_driver.h"
 #include <array>
 #include <cassert>
@@ -53,6 +54,27 @@ static void finish(save_store& store)
 }
 int main()
 {
+    save_pending pending;
+    pending.change();
+    unsigned previous_revision = pending.revision;
+    pending.change(); // New seed/setting while an older revision is committing.
+    pending.finish(previous_revision, true);
+    assert(pending.ready());
+    for (int attempt = 0; attempt < 3; ++attempt)
+    {
+        assert(pending.ready());
+        pending.finish(pending.revision, false);
+        assert(!pending.ready() && pending.delay);
+        pending.delay = 0;
+    }
+    assert(!pending.ready());
+    pending.change();
+    assert(pending.ready());
+    pending.finish(pending.revision, false, true);
+    assert(!pending.ready()); // A too-large snapshot needs new input, not another erase.
+    pending.discard();
+    pending.finish(previous_revision, false);
+    assert(!pending.dirty && !pending.failures);
     constexpr unsigned signature = 0x12345678;
     alignas(4) uint8_t page[save_buffer_size];
     flash.fill(255);
@@ -68,6 +90,25 @@ int main()
         finish(store);
     }
     const auto original = flash;
+    assert(store.begin_write(0, page, 400, 112, meta));
+    finish(store);
+    assert(last_erase == 29 * 4096);
+    flash[24] ^= 1; // Sole spare still looks committed, but its owner cannot be proven.
+    for (int boot = 0; boot < 2; ++boot)
+    {
+        assert(store.mount(signature));
+        unsigned before = operations;
+        for (int slot = 0; slot < save_global_slot; ++slot)
+        {
+            assert(!store.begin_write(slot, page, 400, 112, meta));
+            assert(store.begin_read(slot, page));
+            finish(store);
+        }
+        assert(before == operations && store.no_safe_spare(0) && !store.writes_paused());
+        assert(!store.no_safe_spare(save_global_slot));
+        assert(store.begin_write(save_global_slot, page, 120, 0, meta));
+        finish(store);
+    }
     // Leave multiple sectors free. A failed verification must not replace either prior record.
     flash.fill(255);
     assert(store.mount(signature));
