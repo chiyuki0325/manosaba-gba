@@ -12,9 +12,6 @@ static int noisy_page = -1;
 static unsigned noise;
 namespace manosaba::flash_driver
 {
-void forget_bank()
-{
-}
 bool detect()
 {
     return true;

@@ -51,11 +51,9 @@ bool stable_header(int sector, page_header& h)
     page_header other;
     unsigned addr = unsigned(sector) * save_page_size;
     flash_driver::read(addr, &h, sizeof(h));
-    flash_driver::forget_bank();
     flash_driver::read(addr, &other, sizeof(other));
     if (!std::memcmp(&h, &other, sizeof(h)))
         return true;
-    flash_driver::forget_bank();
     flash_driver::read(addr, &h, sizeof(h));
     return !std::memcmp(&h, &other, sizeof(h));
 }
@@ -424,8 +422,6 @@ void save_store::step()
         break;
     case verify_data:
     {
-        if (_cursor == 64)
-            flash_driver::forget_bank();
         uint8_t bytes[32];
         unsigned count = _used - _cursor;
         if (count > sizeof(bytes))
@@ -473,8 +469,6 @@ void save_store::step()
     }
     case read_data:
     {
-        if (!_cursor)
-            flash_driver::forget_bank();
         unsigned count = _used - _cursor;
         if (count > 64)
             count = 64;
