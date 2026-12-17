@@ -222,7 +222,7 @@ bool save_store::choose_spare(int slot, int avoid)
                 return false;
             }
             if (p == sector)
-                _candidate_crc = save_crc32(&h, sizeof(h));
+                std::memcpy(_candidate_header, &h, sizeof(h));
             if (!header_valid(h))
             {
                 if (h.magic == magic && h.commit == 0xa5 && (p == sector || h.version != format))
@@ -396,7 +396,7 @@ void save_store::step()
         // before erasing in case battery data advanced across a state restore.
         page_header h;
         flash_driver::read(_address, &h, sizeof(h));
-        if (save_crc32(&h, sizeof(h)) != _candidate_crc)
+        if (std::memcmp(_candidate_header, &h, sizeof(h)))
         {
             _writes_paused = _failed = true;
             _phase = idle;

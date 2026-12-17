@@ -389,6 +389,8 @@ int main()
 
     // A rewind can restore an old allocator decision over newer battery data.
     flash.fill(255);
+    v5(0, 3, 10, 120, 0x12);
+    v5(29, 3, 11, 120, 0x13);
     save_store rewound;
     assert(rewound.mount(signature));
     assert(rewound.begin_write(save_auto_slot, page, 120, 0, meta));
