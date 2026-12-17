@@ -9,6 +9,8 @@
 using namespace manosaba;
 static std::array<uint8_t, 32768> ram;
 static unsigned writes = 0, cut_at = ~0u;
+static unsigned fault_at = ~0u;
+static int fault_value = -1;
 namespace manosaba::sram_driver
 {
 void read(unsigned at, void* out, unsigned n)
@@ -23,7 +25,11 @@ void write(unsigned at, const void* in, unsigned n)
     {
         if (writes == cut_at)
             throw 1;
-        ram[at + i] = static_cast<const uint8_t*>(in)[i];
+        uint8_t v = static_cast<const uint8_t*>(in)[i];
+        if (at + i != fault_at || (fault_value >= 0 && fault_value != v))
+            ram[at + i] = v;
+        else if (fault_value < 0)
+            ram[at + i] = v ^ 1;
         ++writes;
     }
 }
@@ -43,8 +49,43 @@ static void write_record(save_store& s, int slot, uint8_t fill, unsigned n)
     assert(s.begin_write(slot, page, n, 0, m));
     finish(s);
 }
+static void silent_failures()
+{
+    constexpr unsigned scratch = 29184, global_second = 32512;
+    for (unsigned fault : {scratch + 63, scratch + 24, scratch + 256, 63u, 24u, 256u, global_second + 63})
+    {
+        ram.fill(255);
+        save_store s;
+        assert(s.mount(17));
+        write_record(s, 0, 11, 120);
+        write_record(s, 1, 22, 120); // 0 at home, 1 in scratch.
+        write_record(s, save_global_slot, 55, 120);
+        bool home = fault < scratch, global = fault == global_second + 63;
+        if (home)
+            write_record(s, 0, 33, 120); // 0 in scratch, preserve it across a write to 2.
+        fault_at = fault;
+        fault_value = (fault % 3072 == 63 || fault == scratch + 63 || global) ? 0xa5 : -1;
+        uint8_t data[3072]{};
+        assert(s.begin_write(global ? save_global_slot : home ? 2 : 0, data, 120, 0, {}));
+        while (s.busy())
+            s.step();
+        assert(s.failed());
+        assert(!home || s.writes_paused());
+        fault_at = ~0u;
+        save_store cold;
+        assert(cold.mount(17));
+        for (int slot : {0, 1, save_global_slot})
+        {
+            assert(cold.begin_read(slot, data));
+            finish(cold);
+            assert(data[256] == (slot == 0 ? (home ? 33 : 11) : slot == 1 ? 22 : 55));
+        }
+        assert(cold.status(2) == save_slot_status::empty);
+    }
+}
 int main()
 {
+    silent_failures();
     ram.fill(255);
     save_store s;
     assert(s.mount(17));

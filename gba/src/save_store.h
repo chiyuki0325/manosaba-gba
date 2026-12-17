@@ -109,7 +109,9 @@ class save_store
         commit_data,
         commit_wait,
         read_data,
+        verify_source,
         copy_old,
+        verify_home,
         invalidate_data
     };
     phase _phase = idle;
@@ -123,6 +125,12 @@ class save_store
 #if MANOSABA_SAVE_SRAM
     int _repair_slot = -1;
     unsigned _repair_used = 0;
+    alignas(4) uint8_t _repair_header[64];
+    void pause_writes()
+    {
+        _phase = idle;
+        _writes_paused = _failed = true;
+    }
 #else
     bool _retried = false, _global_verified = false;
     uint32_t _first_read_crc = 0;

@@ -44,6 +44,19 @@ void byte(unsigned address, uint8_t value)
 {
     sram_driver::write(address, &value, 1);
 }
+bool invalidate(unsigned address)
+{
+    byte(address + 63, 0);
+    uint8_t marker;
+    sram_driver::read(address + 63, &marker, 1);
+    return marker == 0;
+}
+bool matches(unsigned address, const void* expected, uint8_t commit)
+{
+    page_header h;
+    sram_driver::read(address, &h, sizeof(h));
+    return h.commit == commit && !std::memcmp(&h, expected, 63);
+}
 bool body_valid(unsigned address, const page_header& h)
 {
     uint8_t data[32];
@@ -79,6 +92,7 @@ bool save_store::mount(uint32_t signature)
     _failed = _pending = _pending_erase = false;
     _sequence = 0;
     _repair_slot = -1;
+    _writes_paused = false;
     _available = true;
     for (auto& slot : _slots)
         slot = {};
@@ -95,7 +109,9 @@ bool save_store::mount(uint32_t signature)
         if (page >= global_first && h.slot != save_global_slot)
             continue;
         auto& s = _slots[h.slot];
-        if (s.page != 255 && int32_t(h.sequence - s.sequence) <= 0)
+        // On interrupted home repair the scratch copy has a verified body.
+        if (s.page != 255 &&
+            (int32_t(h.sequence - s.sequence) < 0 || (h.sequence == s.sequence && page != scratch_page)))
             continue;
         s.sequence = h.sequence;
         s.length = h.length;
@@ -119,7 +135,7 @@ bool save_store::metadata(int slot, save_metadata& value) const
 }
 bool save_store::begin_write(int slot, uint8_t* page, unsigned size, unsigned seed_size, const save_metadata& metadata)
 {
-    if (busy() || size > save_state_limit || seed_size > save_seed_limit ||
+    if (_writes_paused || busy() || size > save_state_limit || seed_size > save_seed_limit ||
         (slot == save_retry_slot && (size > save_seed_limit || seed_size)) ||
         prefix(slot) + size + seed_size > capacity(slot))
         return false;
@@ -184,7 +200,8 @@ void save_store::complete()
 }
 unsigned save_store::progress() const
 {
-    return busy() ? _phase == copy_old ? 0 : _cursor * 90 / _used : 100;
+    return busy() ? (_phase == copy_old || _phase == verify_source || _phase == verify_home) ? 0 : _cursor * 90 / _used
+                  : 100;
 }
 void save_store::frame()
 {
@@ -214,10 +231,64 @@ void save_store::step()
                 {
                     _repair_slot = slot;
                     _repair_used = prefix(slot) + _slots[slot].length + _slots[slot].seed;
-                    byte(location(slot) + 63, 0);
-                    _phase = copy_old;
+                    page_header source;
+                    sram_driver::read(scratch_address, &source, sizeof(source));
+                    const auto& old = _slots[slot];
+                    if (!valid(source) || source.slot != slot || source.sequence != old.sequence ||
+                        source.version != old.version || source.length != old.length || source.seed != old.seed ||
+                        (old.status == save_slot_status::valid && source.signature != _signature))
+                    {
+                        pause_writes();
+                        break;
+                    }
+                    std::memcpy(_repair_header, &source, sizeof(source));
+                    _cursor = 64;
+                    _crc = 0;
+                    _phase = verify_source;
                     break;
                 }
+        break;
+    }
+    case verify_source:
+    case verify_home:
+    {
+        bool source = _phase == verify_source;
+        unsigned home = location(_repair_slot), at = source ? scratch_address : home;
+        uint8_t data[32];
+        unsigned n = _repair_used - _cursor;
+        if (n > sizeof(data))
+            n = sizeof(data);
+        sram_driver::read(at + _cursor, data, n);
+        _crc = save_crc32(data, n, _crc);
+        _cursor += n;
+        if (_cursor != _repair_used)
+            break;
+        page_header h;
+        std::memcpy(&h, _repair_header, sizeof(h));
+        if (_crc != h.crc || !matches(at, &h, source ? 0xa5 : 0))
+        {
+            pause_writes();
+            break;
+        }
+        _cursor = 0;
+        if (source)
+        {
+            if (invalidate(home))
+                _phase = copy_old;
+            else
+                pause_writes();
+        }
+        else
+        {
+            byte(home + 63, 0xa5);
+            if (matches(home, &h, 0xa5))
+            {
+                _slots[_repair_slot].page = uint8_t(_repair_slot);
+                _phase = invalidate_data;
+                break;
+            }
+            pause_writes();
+        }
         break;
     }
     case copy_old:
@@ -235,15 +306,18 @@ void save_store::step()
         _cursor += count;
         if (_cursor == _repair_used)
         {
-            byte(location(_repair_slot) + 63, 0xa5);
-            _slots[_repair_slot].page = uint8_t(_repair_slot);
-            _cursor = 0;
-            _phase = invalidate_data;
+            _cursor = 64;
+            _crc = 0;
+            _phase = verify_home;
         }
         break;
     }
     case invalidate_data:
-        byte(_address + 63, 0);
+        if (!invalidate(_address))
+        {
+            pause_writes();
+            break;
+        }
         _cursor = 0;
         _phase = program_data;
         break;
@@ -287,8 +361,16 @@ void save_store::step()
         break;
     }
     case commit_data:
+        if (!matches(_address, _buffer, 0))
+        {
+            pause_writes();
+            break;
+        }
         byte(_address + 63, 0xa5);
-        complete();
+        if (matches(_address, _buffer, 0xa5))
+            complete();
+        else
+            pause_writes();
         break;
     case read_data:
     {
@@ -302,7 +384,9 @@ void save_store::step()
         if (_cursor == _used)
         {
             auto& h = *reinterpret_cast<page_header*>(_buffer);
-            _failed = !valid(h) || h.crc != _crc;
+            _failed = !valid(h) || h.slot != _slot || h.sequence != _slots[_slot].sequence || h.version != _version ||
+                      h.length != _length || h.seed != _seed_length ||
+                      (_slot != save_global_slot && h.signature != _signature) || h.crc != _crc;
             if (_failed)
                 _slots[_slot].status = save_slot_status::corrupt;
             else if (prefix(_slot) == 64)
