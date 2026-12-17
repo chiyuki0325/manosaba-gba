@@ -1,7 +1,7 @@
 """Flash/SRAM power cuts, real-script snapshots and native save/load with live music."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import argparse,hashlib,json,re,subprocess,os
+import argparse,hashlib,json,re,subprocess,os,sys
 from PIL import Image
 from host_test_cache import GBA,build
 
@@ -9,6 +9,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('rom',type=Path);parser.add_argument('output',type=Path);parser.add_argument('--ui-only',action='store_true');parser.add_argument('--sram',action='store_true');args=parser.parse_args()
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);rom=args.rom.resolve()
     if not args.ui_only and not args.sram:
+        subprocess.run([sys.executable,str(GBA/"tools/recover_flash_spare_test.py")],check=True)
         bank=build('flash_bank_game_test',[GBA/'tools/flash_bank_game_test.c'],flags=('-O2','-Wall','-Wextra'))
         subprocess.run([str(bank),str(rom)],check=True,timeout=60)
     flags=('-std=c++17','-O1','-g','-Wall','-Wextra','-fsanitize=address,undefined','-I'+str(GBA/'src'),'-DMANOSABA_SAVE_SRAM='+str(int(args.sram)),'-DMANOSABA_SAVE_TEST=1')
