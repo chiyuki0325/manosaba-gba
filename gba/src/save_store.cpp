@@ -88,7 +88,7 @@ bool save_store::mount(uint32_t signature)
     _sequence = 0;
     _next_page = 0;
     _writes_paused = false;
-    _global_verified = false;
+    _global_verified = _waiting_for_journal = false;
     _blocked_pools = 0;
     for (auto& s : _slots)
         s = {};
@@ -148,7 +148,7 @@ bool save_store::scan(int witness, uint32_t expected_header)
 }
 bool save_store::metadata(int slot, save_metadata& value) const
 {
-    if (slot == save_retry_slot || _slots[slot].page == 255)
+    if ((busy() && _pending) || slot == save_retry_slot || _slots[slot].page == 255)
         return false;
     flash_driver::read(address(slot, _slots[slot].page) + 64, &value, sizeof(value));
     return true;
@@ -201,7 +201,7 @@ int save_store::spare(int slot, uint32_t excluded) const
 bool save_store::choose_spare(int slot, int avoid)
 {
     uint32_t excluded = avoid < 0 ? 0 : 1u << avoid;
-    bool rescanned = false;
+    bool rescanned = false, saw_stray = false;
     while (true)
     {
         _page = spare(slot, excluded);
@@ -210,7 +210,11 @@ bool save_store::choose_spare(int slot, int avoid)
             // Only quarantine the pool after an unrestricted search. A retry may
             // have excluded the sole usable sector just for this transaction.
             if (avoid < 0)
+            {
                 _blocked_pools |= slot == save_global_slot ? 2 : 1;
+                if (slot != save_global_slot)
+                    _waiting_for_journal = saw_stray;
+            }
             return false;
         }
         if (needs_compaction(slot))
@@ -248,6 +252,7 @@ bool save_store::choose_spare(int slot, int avoid)
                 // Reclaim only after a newer journal body has passed readback.
                 if (_global_verified && int32_t(_slots[save_global_slot].sequence - h.sequence) > 0)
                     continue;
+                saw_stray = true;
                 excluded |= 1u << _page;
                 reclaimed = false;
                 break;
@@ -327,6 +332,17 @@ bool save_store::begin_read(int slot, uint8_t* page)
     _retried = false;
     return true;
 }
+void save_store::confirm_global()
+{
+    _global_verified = true;
+    // A confirmed successor can free a formerly ambiguous progress sector.
+    // The next allocation still checks its sequence before reuse.
+    if (_waiting_for_journal)
+    {
+        _blocked_pools &= ~1;
+        _waiting_for_journal = false;
+    }
+}
 void save_store::complete()
 {
     _phase = idle;
@@ -340,7 +356,7 @@ void save_store::complete()
     if (_slot < save_global_slot)
         _next_page = unsigned(_page + 1) % record_pages;
     else
-        _global_verified = true;
+        confirm_global();
 }
 unsigned save_store::progress() const
 {
@@ -495,7 +511,12 @@ void save_store::step()
                             h.seed == _seed_length && (_slot == save_global_slot || h.signature == _signature);
             _failed = !identity || h.crc != _crc;
             if (_slot == save_global_slot)
-                _global_verified = !_failed;
+            {
+                if (_failed)
+                    _global_verified = false;
+                else
+                    confirm_global();
+            }
             if (_failed)
             {
                 uint32_t fingerprint = save_crc32(&h, sizeof(h), _crc);

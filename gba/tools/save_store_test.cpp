@@ -425,6 +425,42 @@ int main()
         assert(!std::memcmp(before.data(), flash.data(), 16 * 4096));
     }
 
+    // With all slots in use, the only spare may be an ambiguous journal copy.
+    // A newer confirmed global commit makes that sector usable without reboot.
+    flash = original;
+    std::memcpy(flash.data() + 29 * 4096, flash.data() + 14 * 4096, 4096);
+    v5(14, save_global_slot, 30, 120, 0x5c);
+    save_store full_journal;
+    assert(full_journal.mount(signature));
+    assert(full_journal.begin_read(save_global_slot, page));
+    finish(full_journal);
+    unsigned before_block = operations;
+    assert(!full_journal.begin_write(2, page, 120, 0, meta));
+    assert(operations == before_block && full_journal.no_safe_spare(2) && !full_journal.writes_paused());
+    assert(full_journal.begin_write(save_global_slot, page, 120, 0, meta));
+    finish(full_journal);
+    assert(full_journal.begin_write(2, page, 120, 0, meta));
+    finish(full_journal);
+    assert(last_erase == 14 * 4096);
+    assert(full_journal.mount(signature) && !full_journal.writes_paused());
+    for (int slot = 0; slot <= save_global_slot; ++slot)
+    {
+        assert(full_journal.begin_read(slot, page));
+        finish(full_journal);
+        assert(page[save_payload_offset] == (slot == 2 ? save_global_slot + 1 : slot + 1));
+    }
+
+    // No menu read may switch the window while an erase is pending.
+    assert(full_journal.begin_write(2, page, 120, 0, meta));
+    while (!full_journal.waiting_erase())
+        full_journal.step();
+    assert(!full_journal.metadata(0, meta));
+    for (int frame = 0; frame < 301; ++frame)
+        full_journal.frame();
+    assert(full_journal.failed() && !full_journal.busy() && full_journal.writes_paused());
+    assert(full_journal.begin_read(0, page));
+    finish(full_journal);
+
     // A rewind can restore an old allocator decision over newer battery data.
     flash.fill(255);
     v5(0, 3, 10, 120, 0x12);

@@ -123,9 +123,8 @@ bool save_system::has_hiro_save() const
 }
 bool save_system::has_saves() const
 {
-    save_metadata info;
     for (int slot = 0; slot <= save_auto_slot; ++slot)
-        if (_store.metadata(slot, info))
+        if (_store.status(slot) != save_slot_status::empty)
             return true;
     return false;
 }

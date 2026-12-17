@@ -137,7 +137,8 @@ class save_store
         _writes_paused = _failed = true;
     }
 #else
-    bool _retried = false, _global_verified = false;
+    bool _retried = false, _global_verified = false, _waiting_for_journal = false;
+    void confirm_global();
     uint32_t _first_read_crc = 0;
     uint8_t _candidate_header[64];
     bool scan(int witness, uint32_t expected_header);
