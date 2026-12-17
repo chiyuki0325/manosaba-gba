@@ -42,6 +42,10 @@ int logical_slot(const page_header& h, int sector)
         return -1;
     return slot;
 }
+bool stray_global(const page_header& h, int sector)
+{
+    return sector < record_pages && h.version == format && h.slot == save_global_slot;
+}
 bool stable_header(int sector, page_header& h)
 {
     page_header other;
@@ -86,6 +90,7 @@ bool save_store::mount(uint32_t signature)
     _sequence = 0;
     _next_page = 0;
     _writes_paused = false;
+    _global_verified = false;
     for (auto& s : _slots)
         s = {};
     _available = flash_driver::detect();
@@ -112,7 +117,7 @@ bool save_store::scan(int witness, uint32_t expected_header)
         {
             // A valid global-journal record in the progress pool cannot be a
             // progress slot. It is stale, not an unknown manual record.
-            if (h.slot == save_global_slot && p < record_pages)
+            if (stray_global(h, p))
                 continue;
             stable = false;
             continue;
@@ -123,6 +128,8 @@ bool save_store::scan(int witness, uint32_t expected_header)
             stable = false;
         if (s.page != 255 && int32_t(h.sequence - s.sequence) <= 0)
             continue;
+        if (slot == save_global_slot)
+            _global_verified = false;
         s.sequence = h.sequence;
         s.length = h.length;
         s.seed = h.seed;
@@ -214,6 +221,8 @@ bool save_store::choose_spare(int slot, int avoid)
                 _writes_paused = true;
                 return false;
             }
+            if (p == sector)
+                _candidate_crc = save_crc32(&h, sizeof(h));
             if (!header_valid(h))
             {
                 if (h.magic == magic && h.commit == 0xa5 && (p == sector || h.version != format))
@@ -227,6 +236,15 @@ bool save_store::choose_spare(int slot, int avoid)
             }
             if (p != sector && h.version != 3)
                 continue;
+            if (stray_global(h, p))
+            {
+                // Reclaim only after a newer journal body has passed readback.
+                if (_global_verified && int32_t(_slots[save_global_slot].sequence - h.sequence) > 0)
+                    continue;
+                excluded |= 1u << _page;
+                reclaimed = false;
+                break;
+            }
             int owner = logical_slot(h, p);
             if (owner >= 0 && _slots[owner].page != 255 && int32_t(_slots[owner].sequence - h.sequence) > 0)
                 continue; // Superseded by a newer indexed record.
@@ -313,6 +331,8 @@ void save_store::complete()
     s.status = save_slot_status::valid;
     if (_slot < save_global_slot)
         _next_page = unsigned(_page + 1) % record_pages;
+    else
+        _global_verified = true;
 }
 unsigned save_store::progress() const
 {
@@ -371,10 +391,22 @@ void save_store::step()
         break;
     }
     case erase_first:
+    {
+        // Preparing the payload can span frames. Recheck the chosen sector
+        // before erasing in case battery data advanced across a state restore.
+        page_header h;
+        flash_driver::read(_address, &h, sizeof(h));
+        if (save_crc32(&h, sizeof(h)) != _candidate_crc)
+        {
+            _writes_paused = _failed = true;
+            _phase = idle;
+            break;
+        }
         flash_driver::erase(_address);
         _pending = _pending_erase = true;
         _phase = program_data;
         break;
+    }
     case program_data:
         while (_cursor < _used && (_cursor == 63 || _buffer[_cursor] == 255))
             ++_cursor;
@@ -458,6 +490,8 @@ void save_store::step()
                             h.sequence == _slots[_slot].sequence && h.version == _version && h.length == _length &&
                             h.seed == _seed_length && (_slot == save_global_slot || h.signature == _signature);
             _failed = !identity || h.crc != _crc;
+            if (_slot == save_global_slot)
+                _global_verified = !_failed;
             if (_failed)
             {
                 uint32_t fingerprint = save_crc32(&h, sizeof(h), _crc);

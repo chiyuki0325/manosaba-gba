@@ -124,8 +124,8 @@ class save_store
     int _repair_slot = -1;
     unsigned _repair_used = 0;
 #else
-    bool _retried = false;
-    uint32_t _first_read_crc = 0;
+    bool _retried = false, _global_verified = false;
+    uint32_t _first_read_crc = 0, _candidate_crc = 0;
     bool scan(int witness, uint32_t expected_header);
     int spare(int slot, uint32_t excluded) const;
     bool choose_spare(int slot, int avoid);

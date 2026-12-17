@@ -331,18 +331,72 @@ int main()
     finish(recovered);
     assert(page[save_payload_offset] == 0x77);
 
-    // A valid global-journal page in the progress pool is stale, not an
-    // unknown manual record; it must not quarantine all writes.
+    // The two bank aliases must be safe both on boot and on the next allocation.
+    for (unsigned stray : {14u, 15u})
+    {
+        flash.fill(255);
+        v5(stray - 1, 0, 4999, 120, 0x1a);
+        v5(stray, save_global_slot, 5000, 120, 0x5c);
+        v5(30, save_global_slot, 5001, 120, 0x77);
+        save_store journal;
+        assert(journal.mount(signature) && !journal.writes_paused());
+        assert(journal.begin_read(save_global_slot, page));
+        finish(journal);
+        assert(page[save_payload_offset] == 0x77);
+        assert(journal.begin_write(save_auto_slot, page, 120, 0, meta));
+        finish(journal);
+        assert(last_erase == stray * 4096);
+        for (int slot : {1, save_retry_slot, save_global_slot})
+        {
+            assert(journal.begin_write(slot, page, 120, 0, meta));
+            finish(journal);
+        }
+        assert(journal.mount(signature) && !journal.writes_paused());
+        for (int slot : {0, 1, save_auto_slot, save_retry_slot, save_global_slot})
+        {
+            assert(journal.begin_read(slot, page));
+            finish(journal);
+            assert(page[save_payload_offset] == (slot ? 0x77 : 0x1a));
+        }
+    }
+
+    // No verified successor: keep both misplaced copies and search past them.
+    for (int mode = 0; mode < 3; ++mode)
+    {
+        flash.fill(255);
+        v5(13, 0, 4999, 120, 0x1a);
+        v5(14, save_global_slot, 5000, 120, 0x5c);
+        v5(15, save_global_slot, 5001, 120, 0x5d);
+        if (mode)
+            v5(30, save_global_slot, mode == 1 ? 4998 : 5002, 120, 0x77);
+        if (mode == 2)
+            flash[30 * 4096 + 256] ^= 1;
+        auto before = flash;
+        save_store journal;
+        assert(journal.mount(signature) && !journal.writes_paused());
+        if (mode)
+        {
+            assert(journal.begin_read(save_global_slot, page));
+            while (journal.busy())
+                journal.step();
+            assert(journal.failed() == (mode == 2));
+        }
+        assert(journal.begin_write(save_auto_slot, page, 120, 0, meta));
+        finish(journal);
+        assert(last_erase == 16 * 4096);
+        assert(!std::memcmp(before.data(), flash.data(), 16 * 4096));
+    }
+
+    // A rewind can restore an old allocator decision over newer battery data.
     flash.fill(255);
-    v5(14, save_global_slot, 5000, 120, 0x5c);
-    v5(30, save_global_slot, 5001, 120, 0x77);
-    save_store stray_global;
-    assert(stray_global.mount(signature));
-    assert(!stray_global.writes_paused());
-    assert(stray_global.status(save_global_slot) == save_slot_status::valid);
-    assert(stray_global.begin_read(save_global_slot, page));
-    finish(stray_global);
-    assert(page[save_payload_offset] == 0x77);
+    save_store rewound;
+    assert(rewound.mount(signature));
+    assert(rewound.begin_write(save_auto_slot, page, 120, 0, meta));
+    v5(0, 3, 100, 120, 0x42);
+    auto advanced = flash;
+    while (rewound.busy())
+        rewound.step();
+    assert(rewound.failed() && rewound.writes_paused() && flash == advanced);
 
     std::printf(
         "PASS: 27 manual + auto/retry, one-sector v5, legacy auto/retry mapping and %u legacy migration power cuts\n",
