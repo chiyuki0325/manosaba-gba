@@ -48,6 +48,8 @@ make -C gba release SAVE_BACKEND=sram -j12  # SRAM兼容正式版：gba/manosaba
 
 扒谱：[MuScriptor](https://muscriptor.kyutai.org)
 
+部分曲目由 GPT 6.3 Astra 重新扒谱/编曲，包括 Sar-gedy、EmA、AccUhEarts、yUki 和《愛の残滓》等。
+
 ## 版权声明
 
 一切原作素材权利归 Acacia / Re,AER、CIRCLE LINE GAMES 等权利人所有，请支持正版游戏。

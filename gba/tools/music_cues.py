@@ -75,8 +75,10 @@ def main():
     for link in manifest.get('intro_links', []):
         key, intro = cue_key(link['path']), cue_key(link['intro'])
         entry = next(c for c in cues if cue_key(c['alias']) == key)
-        data = (GBA/'audio'/f"{entry['asset']}.xm").read_bytes()
-        assert intro in keys and 0 <= link['order'] < struct.unpack_from('<H',data,64)[0]
+        assert (
+            intro is not None
+            and entry["intro_order"] <= link["order"] < entry["loop_order"]
+        )
         lines.append(f"    if(key=={key} && intro=={intro})return {link['order']};")
     lines += ['    return -1;', '}', '}']
     (GBA/'src/music_cues.cpp').write_text('\n'.join(lines)+'\n')

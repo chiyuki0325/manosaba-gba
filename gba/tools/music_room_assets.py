@@ -7,6 +7,16 @@ from music_cues import cue_key
 from music_room_mockups import background
 
 GBA=Path(__file__).resolve().parents[1]
+# Existing saves keep bit 14 for AccUhEarts (-発-) and bit 33 for the positive arrangement.
+EXTRA_BITS = {
+    "Bgm027_002": 49,
+    "Song001": 50,
+    "Song004": 51,
+    "Bgm015_001": 52,
+    "Bgm034_002": 53,
+}
+
+
 def write(path,value):
     if not path.exists() or path.read_text()!=value:path.write_text(value)
 
@@ -17,8 +27,12 @@ def main():
     rows=[];links={}
     for title in titles:
         identity=title['曲目标识'];name=title['曲名'];index=next(i for i,e in enumerate(catalog) if e['id']==identity);entry=catalog[index]
-        assert identity!='Bgm047' and entry.get('asset') and not identity.startswith('Ambi')
-        bit=49 if identity=='Bgm027_002' else 50 if identity=='Song001' else 51 if identity=='Song004' else int(identity[3:])-1
+        assert (
+            identity not in ("Bgm046", "Bgm047", "Bgm049", "Bgm049_002")
+            and entry.get("asset")
+            and not identity.startswith("Ambi")
+        )
+        bit = EXTRA_BITS[identity] if identity in EXTRA_BITS else int(identity[3:]) - 1
         assert sum(6 if ord(c)<128 else 12 for c in name)<=184,(identity,name)
         logical=entry.get('logical_id',identity)
         packed=next(e for e in runtime['entries'] if e['id']==logical and e['asset']==entry['asset'])

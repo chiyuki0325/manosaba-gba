@@ -26,7 +26,12 @@ manifest=json.loads((root/'assets/music/runtime.json').read_text())
 if manifest.get('intro_links'):
     first_trial=int(re.search(r'story_trial_first\s*=\s*(\d+)',(root/'src/story_data.cpp').read_text())[1])
     body=next(c for c in manifest['entries'] if c['id']=='Bgm048')
-    command += [str(paths.index('Act02_Chapter06/Act02_Chapter06_Trial02')-first_trial),f'{song(body["asset"]):x}',str(body['intro_order']),f'{address("_ZN8manosaba20graphics_performanceE"):x}']
+    command += [
+        str(paths.index("Act02_Chapter06/Act02_Chapter06_Trial02") - first_trial),
+        f"{song(body['asset']):x}",
+        str(body["direct_loop_order"]),
+        f"{address('_ZN8manosaba20graphics_performanceE'):x}",
+    ]
 run=subprocess.run(command,capture_output=True,text=True)
 print(run.stdout,end='');print(run.stderr,end='',file=sys.stderr);(out/'result.log').write_text(run.stdout+run.stderr)
 report=dict(passed=run.returncode==0,sha256=hashlib.sha256(data).hexdigest(),modules=songs,samples=samples,

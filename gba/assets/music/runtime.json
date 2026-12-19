@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "binding_policy": "Variants normally share their current asset; Bgm027 variant1 has its own texture, while variants2/3 share another",
+  "binding_policy": "Variants normally share their current asset. Bgm015 uses separate instrumental (1) and vocal (2) modules. Bgm027 uses separate modules for (1) and (2/3). Bgm034 separates positive (1) and negative (2) modules. Bgm049 separates the prelude (1) and distorted remix (2).",
   "config": {
     "music_channels": 16,
     "sfx_channels": 2,
@@ -42,10 +42,10 @@
       "variants": [
         1
       ],
-      "asset": "bgm004",
+      "asset": "bgm003",
       "volume": 768,
       "intro_order": 0,
-      "loop_order": 3,
+      "loop_order": 1,
       "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
@@ -58,12 +58,12 @@
       ],
       "asset": "bgm004",
       "volume": 768,
-      "intro_order": 3,
-      "loop_order": 3,
-      "direct_loop_order": 3,
+      "intro_order": 0,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 3
+      "story_default_order": 0
     },
     {
       "id": "Bgm005",
@@ -71,7 +71,7 @@
         1
       ],
       "asset": "bgm005",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -99,7 +99,7 @@
         1
       ],
       "asset": "bgm007",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 1,
       "direct_loop_order": 1,
@@ -130,11 +130,11 @@
       "asset": "bgm009",
       "volume": 768,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm010",
@@ -144,11 +144,11 @@
       "asset": "bgm010",
       "volume": 512,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm011",
@@ -170,15 +170,12 @@
         1
       ],
       "asset": "bgm013_001",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 4,
-      "loop_order": 5,
-      "direct_loop_order": 5,
+      "loop_order": 6,
+      "direct_loop_order": 6,
       "default_loop": true,
       "loop_verified": true,
-      "aliases": [
-        "Bgm016"
-      ],
       "story_default_order": 4
     },
     {
@@ -187,21 +184,45 @@
         1
       ],
       "asset": "bgm013_001",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
-      "loop_order": 5,
-      "direct_loop_order": 5,
+      "loop_order": 6,
+      "direct_loop_order": 6,
       "default_loop": true,
       "loop_verified": true,
-      "aliases": [
-        "Bgm014"
+      "story_default_order": 0
+    },
+    {
+      "id": "Bgm014",
+      "variants": [
+        1
       ],
+      "asset": "bgm013_001",
+      "volume": 768,
+      "intro_order": 2,
+      "loop_order": 6,
+      "direct_loop_order": 6,
+      "default_loop": true,
+      "loop_verified": true,
+      "story_default_order": 2
+    },
+    {
+      "id": "Bgm015",
+      "variants": [
+        1
+      ],
+      "asset": "bgm015_001",
+      "volume": 640,
+      "intro_order": 0,
+      "loop_order": 0,
+      "direct_loop_order": 0,
+      "default_loop": true,
+      "loop_verified": true,
       "story_default_order": 0
     },
     {
       "id": "Bgm015",
       "variants": [
-        1,
         2
       ],
       "asset": "bgm015_002",
@@ -212,6 +233,20 @@
       "default_loop": true,
       "loop_verified": true,
       "story_default_order": 0
+    },
+    {
+      "id": "Bgm016",
+      "variants": [
+        1
+      ],
+      "asset": "bgm013_001",
+      "volume": 768,
+      "intro_order": 5,
+      "loop_order": 6,
+      "direct_loop_order": 6,
+      "default_loop": true,
+      "loop_verified": true,
+      "story_default_order": 5
     },
     {
       "id": "Bgm017",
@@ -334,11 +369,11 @@
       "asset": "bgm026_001",
       "volume": 362,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm027",
@@ -434,11 +469,11 @@
       "asset": "bgm032",
       "volume": 512,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm033",
@@ -457,10 +492,23 @@
     {
       "id": "Bgm034",
       "variants": [
-        1,
-        2
+        1
       ],
       "asset": "bgm034",
+      "volume": 512,
+      "intro_order": 0,
+      "loop_order": 0,
+      "direct_loop_order": 0,
+      "default_loop": true,
+      "loop_verified": true,
+      "story_default_order": 0
+    },
+    {
+      "id": "Bgm034",
+      "variants": [
+        2
+      ],
+      "asset": "bgm034_002",
       "volume": 512,
       "intro_order": 0,
       "loop_order": 0,
@@ -521,11 +569,11 @@
       "asset": "bgm038_001",
       "volume": 768,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 10,
+      "direct_loop_order": 10,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm039",
@@ -536,11 +584,11 @@
       "asset": "bgm039_002",
       "volume": 362,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm040",
@@ -623,11 +671,11 @@
       "asset": "bgm045_002",
       "volume": 768,
       "intro_order": 0,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 0
     },
     {
       "id": "Bgm046",
@@ -644,43 +692,42 @@
       "story_default_order": 0
     },
     {
-      "id": "Bgm047",
-      "variants": [
-        1
-      ],
-      "asset": "bgm047",
-      "volume": 247,
-      "intro_order": 0,
-      "loop_order": 0,
-      "direct_loop_order": 0,
-      "default_loop": false,
-      "loop_verified": false,
-      "story_default_order": 0
-    },
-    {
       "id": "Bgm048",
       "variants": [
         1
       ],
       "asset": "bgm047_048_wrap",
-      "volume": 768,
-      "intro_order": 1,
-      "loop_order": 1,
-      "direct_loop_order": 1,
+      "volume": 512,
+      "intro_order": 0,
+      "loop_order": 8,
+      "direct_loop_order": 8,
       "default_loop": true,
       "loop_verified": true,
-      "story_default_order": 1
+      "story_default_order": 8
     },
     {
       "id": "Bgm049",
       "variants": [
-        1,
-        2
+        1
       ],
       "asset": "bgm049",
-      "volume": 848,
+      "volume": 704,
       "intro_order": 0,
-      "loop_order": 1,
+      "loop_order": 0,
+      "direct_loop_order": 0,
+      "default_loop": true,
+      "loop_verified": true,
+      "story_default_order": 0
+    },
+    {
+      "id": "Bgm049",
+      "variants": [
+        2
+      ],
+      "asset": "bgm049_002",
+      "volume": 704,
+      "intro_order": 0,
+      "loop_order": 0,
       "direct_loop_order": 0,
       "default_loop": true,
       "loop_verified": true,
@@ -764,7 +811,7 @@
     {
       "path": "Bgm_48_1",
       "intro": "Bgm_47_1",
-      "order": 0
+      "order": 7
     }
   ]
 }

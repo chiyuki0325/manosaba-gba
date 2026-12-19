@@ -10,6 +10,7 @@ extern "C"
     typedef struct tmm_mas_head mm_mas_head;
 #include "player_types.h"
     extern mpl_layer_information mmLayerMain;
+    extern mm_word mm_mixlen;
     uintptr_t mmGetModuleAddress(mm_word id);
 }
 
@@ -76,6 +77,14 @@ void set_loop(bool loop)
 void update()
 {
     apply_loop(true);
+}
+int frames_to_sixteenth()
+{
+    // Bgm049 runs one tick per row, six rows per sixteenth. Maxmod's row
+    // already points to the next event. mmPlayMAS preserves the tick phase.
+    int rows = (6 - mmLayerMain.row % 6) % 6;
+    int samples = (rows + 1) * mmLayerMain.samples_per_tick - mmLayerMain.samples_elapsed;
+    return samples / int(mm_mixlen);
 }
 void pause()
 {

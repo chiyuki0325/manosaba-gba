@@ -79,11 +79,10 @@ void music_demo::draw(text_canvas& canvas) const
         const char* rest = canvas.text(16, y, entry.label, color, 210, y + 12);
         if (*rest)
             canvas.text(210, y, "...", color);
-        bn::string<80> status = entry.module_id < 0 ? "未制作" : index == _playing ? "播放中：" : "已制作：";
-        if (entry.module_id >= 0)
-            status += entry.description;
-        canvas.text(24, y + 12, status.c_str(), entry.module_id >= 0 ? text_canvas::accent : text_canvas::muted, 228,
-                    y + 24);
+        if (index == _playing)
+            canvas.rectangle(15, y + 16, 5, 5, text_canvas::accent);
+        canvas.text(24, y + 12, entry.module_id < 0 ? "未制作" : entry.description,
+                    entry.module_id >= 0 ? text_canvas::accent : text_canvas::muted, 228, y + 24);
     }
     canvas.text(12, 144, "上下选择 左右翻页 A播放 Select停", text_canvas::muted);
     canvas.present();

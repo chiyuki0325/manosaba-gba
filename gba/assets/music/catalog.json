@@ -48,7 +48,7 @@
     "candidates": [
       "1-03"
     ],
-    "asset": "bgm004",
+    "asset": "bgm003",
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
       {
@@ -60,8 +60,8 @@
     "volume": 768,
     "loop": true,
     "start_order": 0,
-    "description": "原声前奏→004／共享循环",
-    "note": "003使用上传Intro，结束直接进入004；之后只循环004"
+    "description": "6.3 Astra 重扒谱",
+    "note": "独立前奏播放一次，随后从第 1 号乐段循环 196 小节"
   },
   {
     "id": "Bgm004",
@@ -82,9 +82,9 @@
     ],
     "volume": 768,
     "loop": true,
-    "start_order": 3,
-    "description": "弦乐／圆号；削中层、修F4",
-    "note": "已批准修正版；尾部空白与孤立末击去掉；与003共用循环体"
+    "start_order": 0,
+    "description": "6.3 Astra 重扒谱",
+    "note": "独立循环 130 小节，齐奏上叠人声旋律"
   },
   {
     "id": "Bgm005",
@@ -103,9 +103,10 @@
       }
     ],
     "loop": true,
-    "volume": 512,
-    "description": "新版三段拼接／原配器",
-    "start_order": 0
+    "volume": 768,
+    "description": "6.3 Astra 重扒谱",
+    "start_order": 0,
+    "note": "独立循环 166 小节，含拨奏、钟琴和小提琴独奏"
   },
   {
     "id": "Bgm006",
@@ -135,8 +136,8 @@
       "3-10"
     ],
     "asset": "bgm007",
-    "description": "102BPM含鼓轨草案",
-    "volume": 512,
+    "description": "基于wsd钢琴版，6.3Astra重编曲",
+    "volume": 768,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -156,7 +157,7 @@
       "2-02"
     ],
     "asset": "bgm008_001",
-    "description": "水版(1)五轨；(2)未制作",
+    "description": "水版(1)五轨修订；(2)未制作",
     "unmade_versions": "(2)",
     "volume": 640,
     "loop": true,
@@ -251,15 +252,10 @@
         "resource": "Bgm_12_1_Loop"
       }
     ],
-    "volume": 512,
+    "volume": 768,
     "loop": true,
     "start_order": 4,
-    "description": "含016／短前奏／共用013循环",
-    "aliases": [
-      "Bgm016"
-    ],
-    "usage_note": "EmA-虚- / EmA-危-",
-    "note": "Bgm016 与012使用同一首，按用户要求合并，不再单列"
+    "description": "独立前奏／共用循环／单圆号"
   },
   {
     "id": "Bgm013",
@@ -278,42 +274,92 @@
         "resource": "Bgm_13_1_Loop"
       }
     ],
-    "description": "含014／前奏一次／四轨交响",
-    "volume": 512,
+    "volume": 768,
     "loop": true,
-    "usage_note": "EmA-常- / EmA-狂-",
-    "aliases": [
-      "Bgm014"
-    ],
-    "note": "Bgm014 按用户要求并入本曲，不单列"
+    "start_order": 0,
+    "description": "独立前奏／共用循环／单圆号"
   },
   {
-    "id": "Bgm015",
-    "title": "AccUhEarts (1) / AccUhEarts (2)",
+    "id": "Bgm014",
+    "title": "EmA-狂-",
     "uncertain": false,
-    "candidates": [
-      "2-03",
-      "3-04"
-    ],
-    "asset": "bgm015_002",
-    "description": "(2)配器草案；(1)未制作",
-    "volume": 640,
-    "unmade_versions": "(1)",
-    "loop": true,
-    "source_variant": 2,
+    "candidates": [],
+    "asset": "bgm013_001",
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
       {
         "variant": 1,
-        "title": "AccUhEarts (1)",
-        "resource": "Bgm_15_1"
-      },
+        "title": "EmA-狂-",
+        "resource": "Bgm_14_1_Loop"
+      }
+    ],
+    "volume": 768,
+    "loop": true,
+    "start_order": 2,
+    "description": "独立前奏／共用循环／单圆号"
+  },
+  {
+    "id": "Bgm015",
+    "title": "AccUhEarts (-発-)",
+    "uncertain": false,
+    "candidates": [
+      "2-03"
+    ],
+    "asset": "bgm015_002",
+    "description": "6.3 Astra 重扒谱",
+    "volume": 640,
+    "loop": true,
+    "source_variant": 2,
+    "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
+    "variants": [
       {
         "variant": 2,
         "title": "AccUhEarts (2)",
         "resource": "Bgm_15_2"
       }
     ]
+  },
+  {
+    "id": "Bgm015_001",
+    "title": "AccUhEarts (-告-)",
+    "uncertain": false,
+    "candidates": [
+      "3-04"
+    ],
+    "asset": "bgm015_001",
+    "description": "6.3 Astra 重扒谱",
+    "volume": 640,
+    "loop": true,
+    "source_variant": 1,
+    "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
+    "variants": [
+      {
+        "variant": 1,
+        "title": "AccUhEarts (1)",
+        "resource": "Bgm_15_1"
+      }
+    ],
+    "logical_id": "Bgm015",
+    "label_id": "Bgm015"
+  },
+  {
+    "id": "Bgm016",
+    "title": "EmA-危-",
+    "uncertain": false,
+    "candidates": [],
+    "asset": "bgm013_001",
+    "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
+    "variants": [
+      {
+        "variant": 1,
+        "title": "EmA-危-",
+        "resource": "Bgm_16_1_Loop"
+      }
+    ],
+    "volume": 768,
+    "loop": true,
+    "start_order": 5,
+    "description": "独立前奏／共用循环／单圆号"
   },
   {
     "id": "Bgm017",
@@ -331,10 +377,10 @@
         "resource": "Bgm_17_1"
       }
     ],
-    "note": "32处误长音半时值；两份MIDI同起点",
+    "note": "校正钢琴音区，按原唱重写长笛旋律与滑音",
     "volume": 512,
     "loop": true,
-    "description": "吉他／轻钢琴／高音笛子升八度"
+    "description": "6.3 Astra 修正"
   },
   {
     "id": "Bgm018",
@@ -355,7 +401,8 @@
     "volume": 768,
     "loop": true,
     "start_order": 0,
-    "description": "钢琴／钟琴／铜管／长笛／马林巴"
+    "note": "按原曲重写滑哨、木管短音与马林巴应答，沿用游戏采样",
+    "description": "6.3 Astra 重编曲"
   },
   {
     "id": "Bgm019",
@@ -365,6 +412,7 @@
       "1-10"
     ],
     "asset": "bgm019",
+    "description": "重扒弦乐，6.3Astra重编曲",
     "volume": 512,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -522,7 +570,7 @@
         "resource": "Bgm_26_2"
       }
     ],
-    "description": "(1)吉他／钢琴／轻弦乐",
+    "description": "6.3 Astra 重编曲",
     "volume": 362,
     "loop": true,
     "unmade_versions": "(2)"
@@ -730,11 +778,10 @@
   },
   {
     "id": "Bgm034",
-    "title": "人形さんの詰込袋-正- / 人形さんの詰込袋-負-",
+    "title": "人形さんの詰込袋 (-正-)",
     "uncertain": false,
     "candidates": [
-      "2-07",
-      "2-08"
+      "2-07"
     ],
     "asset": "bgm034",
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -743,7 +790,24 @@
         "variant": 1,
         "title": "人形さんの詰込袋-正-",
         "resource": "Bgm_34_1"
-      },
+      }
+    ],
+    "volume": 512,
+    "loop": true,
+    "start_order": 0,
+    "description": "6.3 Astra 重扒谱",
+    "source_variant": 1
+  },
+  {
+    "id": "Bgm034_002",
+    "title": "人形さんの詰込袋 (-負-)",
+    "uncertain": false,
+    "candidates": [
+      "2-08"
+    ],
+    "asset": "bgm034_002",
+    "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
+    "variants": [
       {
         "variant": 2,
         "title": "人形さんの詰込袋-負-",
@@ -753,7 +817,10 @@
     "volume": 512,
     "loop": true,
     "start_order": 0,
-    "description": "原样钢琴MIDI"
+    "description": "6.3 Astra 重扒谱",
+    "source_variant": 2,
+    "logical_id": "Bgm034",
+    "label_id": "Bgm034"
   },
   {
     "id": "Bgm035",
@@ -848,7 +915,7 @@
     ],
     "loop": true,
     "volume": 768,
-    "description": "触版108小节配器草案",
+    "description": "6.3 Astra 重扒谱",
     "unmade_versions": "(2)"
   },
   {
@@ -875,7 +942,9 @@
     ],
     "loop": true,
     "volume": 362,
-    "description": "(2)修鼓／保留沙槌",
+    "source_variant": 2,
+    "demo_title": "鐘楼の鐘 (-兆-)",
+    "description": "6.3 Astra 重编曲",
     "unmade_versions": "(1)"
   },
   {
@@ -967,7 +1036,7 @@
       }
     ],
     "source_variant": 1,
-    "description": "(1)原MIDI配器／重复双音预混",
+    "description": "6.3 Astra 重编曲",
     "unmade_versions": "(2)",
     "loop": true,
     "volume": 768
@@ -1031,21 +1100,8 @@
     "volume": 512,
     "loop": true,
     "start_order": 0,
-    "description": "马林巴／钢琴，8小节"
-  },
-  {
-    "id": "Bgm047",
-    "title": "yUki",
-    "uncertain": false,
-    "candidates": [
-      "2-18"
-    ],
-    "asset": "bgm047",
-    "title_source": "original_music/BGM_OST对照.md (audio match; absent from SoundTest)",
-    "volume": 247,
-    "loop": false,
-    "start_order": 0,
-    "description": "1.30秒原声前奏／单次播放"
+    "description": "马林巴／钢琴，8小节",
+    "demo_title": "yUki (前奏)"
   },
   {
     "id": "Bgm048",
@@ -1056,10 +1112,10 @@
     ],
     "asset": "bgm047_048_wrap",
     "title_source": "original_music/BGM_OST对照.md (audio match; absent from SoundTest)",
-    "volume": 768,
+    "volume": 512,
     "loop": true,
-    "start_order": 1,
-    "description": "弦乐／铜管／鼓，第一版"
+    "start_order": 0,
+    "description": "正曲 6.3 Astra 重扒谱"
   },
   {
     "id": "Bgm049",
@@ -1072,12 +1128,26 @@
     "title_source": "用户确认（2026-11-20）",
     "title_override": "愛の残滓（前奏）",
     "title_override_source": "用户确认（2026-11-20）",
-    "note": "希罗第二章第五幕 Bad End",
+    "note": "第二幕第五章 Bad01，诺亚、蕾雅与梅露露段",
     "script_title": "愛の残滓（前奏）",
-    "volume": 848,
+    "volume": 704,
     "loop": true,
     "start_order": 0,
-    "description": "8秒单声道纹理／恒定音量"
+    "description": "6.3 Astra 重编曲"
+  },
+  {
+    "id": "Bgm049_002",
+    "logical_id": "Bgm049",
+    "label_id": "Bgm049",
+    "source_variant": 2,
+    "title": "愛の残滓（失真）",
+    "title_source": "工程区分名，原作 Bgm_49_2",
+    "asset": "bgm049_002",
+    "note": "第二幕第五章 Bad01，安安与米莉亚登场至雪莉段结束",
+    "volume": 704,
+    "loop": true,
+    "start_order": 0,
+    "description": "6.3 Astra 重编曲"
   },
   {
     "id": "Song001",
@@ -1089,8 +1159,8 @@
     "asset": "song001",
     "volume": 768,
     "loop": false,
-    "description": "长笛／键盘／低音／鼓",
-    "note": "用户微调MIDI；保留现有音色"
+    "description": "6.3 Astra 重编曲",
+    "note": "合成主唱、和声和气声，伴奏与前奏复用工程采样"
   },
   {
     "id": "Song004",

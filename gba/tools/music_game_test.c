@@ -92,20 +92,17 @@ int main(int argc, char** argv)
         if (expected)
         {
             expect(song() == expected, "DEMO selects the expected bank module");
-            if (!strcmp(name, "Bgm003"))
-                expect(core->busRead8(core, layer + 2) < 3, "003 enters its supplied Intro");
-            if (!strcmp(name, "Bgm004"))
-                expect(core->busRead8(core, layer + 2) >= 3, "004 enters the shared body directly");
+            if (!strcmp(name, "Bgm003") || !strcmp(name, "Bgm004") || !strcmp(name, "Bgm005"))
+                expect(core->busRead8(core, layer + 2) == 0, "Sar-gedy starts at the first order of each module");
             if (argc == 14 && !strcmp(name, "Bgm048"))
-                expect(core->busRead8(core, layer + 2) >= atoi(argv[12]),
-                       "ordinary 048 audition skips the optional 047 prefix");
+                expect(core->busRead8(core, layer + 2) == 0, "yUki audition starts with the 046 prelude");
             audible(420, "each produced catalog entry emits PCM");
             ++played;
             if (!strcmp(name, "Bgm003"))
             {
-                audible(180, "003 Intro flows directly into the 004 body");
-                expect(song() == expected && core->busRead8(core, layer + 2) >= 3,
-                       "003 continues in the shared body without another module load");
+                audible(180, "003 continues past its intro");
+                expect(song() == expected && core->busRead8(core, layer + 2) == 1,
+                       "003 enters its own loop after the intro");
             }
             if (!strcmp(name, "Bgm021") || !strcmp(name, "Bgm022"))
             {
@@ -191,7 +188,7 @@ int main(int argc, char** argv)
                  graphics = (unsigned)strtoul(argv[13], NULL, 16);
         for (int i = 0; i < 1500 && song() != paired_song; ++i)
             audio(1);
-        expect(song() == paired_song && core->busRead8(core, layer + 2) < body,
+        expect(song() == paired_song && core->busRead8(core, layer + 2) == body - 1,
                "Trial02 source command starts 047 prefix in the fused module");
         unsigned prefix_pcm = nonzero;
         for (int i = 0; i < 240 && core->busRead8(core, layer + 2) < body; ++i)

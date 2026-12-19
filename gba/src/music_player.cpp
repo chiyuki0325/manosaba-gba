@@ -59,11 +59,16 @@ struct state
     int fade_total;
     int fade_left;
     int master_trim;
+    bool pickup;
+    bool pickup_ready;
+    bool pickup_loop;
     bool paused;
     bool stop_on_fade;
 };
 __attribute__((section(".ewram_bss"))) state data;
 constexpr unsigned ringtone_key = (1u << 26) | (1u << 12) | 3;
+constexpr unsigned zanshi_intro_key = (1u << 12) | 49;
+constexpr unsigned zanshi_song_key = (1u << 24) | (1u << 12) | 1;
 struct return_track
 {
     const music_cue* cue;
@@ -165,6 +170,7 @@ void clear_current()
         previous.pending = true;
     data.alias = nullptr;
     data.cue = 0;
+    data.pickup = false;
     data.fade_left = 0;
     data.stop_on_fade = false;
 }
@@ -204,7 +210,10 @@ music_result execute(const music_command& command)
             return music_result::stopped;
         }
         if (data.cue && (!has_path || requested.id == (data.cue->key & ~(1u << 25))))
+        {
+            data.pickup = false;
             fade_to(0, command.duration_frames, true);
+        }
         return music_result::stopped;
     }
     if (has_path && !requested.packed)
@@ -235,19 +244,34 @@ music_result execute(const music_command& command)
         {
             cue intro = resolve(command.intro);
             linked_intro = music_intro_order(requested.id, intro.id);
-            if (!intro.packed || (linked_intro < 0 && (intro.id != requested.id || intro.part != 1)))
+            if (linked_intro < 0 && (!intro.packed || intro.id != requested.id || intro.part != 1))
                 return music_result::not_packed;
             with_intro = true;
             explicit_intro = true;
         }
-        data.alias = command.path;
-        data.cue = requested.packed;
-        ++data.generation;
-        data.volume = 0;
         int target = (command.parameters & music_has_volume) ? bounded(command.volume) : 1024;
         int frames = (command.parameters & music_has_fade_in) ? command.fade_in_frames : command.duration_frames;
-        if (!frames)
-            data.volume = target;
+        // Bad01 sends StopBgm and Song_1 together after a player-controlled wait.
+        // Carry the arpeggio gain over the cut, then reach the script gain before
+        // the singer enters two beats later. The story itself never waits.
+        data.pickup = false;
+        if (data.stop_on_fade && data.cue && data.cue->key == zanshi_intro_key && requested.id == zanshi_song_key &&
+            !frames && !(command.parameters & music_audition) && music_backend::playing())
+        {
+            data.pickup = true;
+            data.pickup_ready = false;
+            data.pickup_loop = command.loop;
+            data.volume = data.volume * data.cue->volume / requested.packed->volume;
+        }
+        data.alias = command.path;
+        data.cue = requested.packed;
+        if (data.pickup)
+        {
+            fade_to(target, 76);
+            return music_result::started;
+        }
+        ++data.generation;
+        data.volume = frames ? 0 : target;
         int intro_order =
             explicit_intro || (command.parameters & music_audition) ? data.cue->intro_order : data.cue->story_order;
         music_backend::start(data.cue->module, effective_volume(), command.loop,
@@ -259,7 +283,9 @@ music_result execute(const music_command& command)
         fade_to(target, frames);
         return music_result::started;
     }
-    if (command.parameters & music_has_loop)
+    if (data.pickup && (command.parameters & music_has_loop))
+        data.pickup_loop = command.loop;
+    else if (command.parameters & music_has_loop)
         music_backend::set_loop(command.loop);
     if (command.parameters & music_has_volume)
         fade_to(bounded(command.volume), command.duration_frames);
@@ -272,7 +298,7 @@ music_checkpoint checkpoint()
         return {previous.cue->key, previous.volume, previous.loop};
     int volume = data.fade_left ? data.fade_target : data.volume;
     if (playing() && !data.stop_on_fade && volume > 0)
-        result = {data.cue->key, volume, music_backend::looping()};
+        result = {data.cue->key, volume, data.pickup ? data.pickup_loop : music_backend::looping()};
     return result;
 }
 void restore(const music_checkpoint& saved)
@@ -326,6 +352,25 @@ void update(bool foreground_sfx)
     }
     if (data.paused || !data.cue)
         return;
+    if (data.pickup)
+    {
+        // Recheck the sequencer: background changes can cost a video frame.
+        int left = music_backend::frames_to_sixteenth();
+        // Leave at least three frames to release the notes before the cut.
+        if (left >= 3)
+            data.pickup_ready = true;
+        if (!data.pickup_ready)
+            return;
+        if (!left)
+        {
+            data.pickup = false;
+            ++data.generation;
+            music_backend::start(data.cue->module, effective_volume(), data.pickup_loop, data.cue->story_order);
+        }
+        else if (left < 4)
+            music_backend::set_volume(effective_volume() * left / 4);
+        return;
+    }
     if (!music_backend::playing())
     {
         clear_current();

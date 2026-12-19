@@ -31,7 +31,7 @@ static void key(unsigned k)
 }
 int main(int argc, char** argv)
 {
-    expect(argc == 4, "ROM layer catalog_plan");
+    expect(argc == 5, "ROM layer catalog_plan default_index");
     layer = strtoul(argv[2], NULL, 16);
     core = mCoreFind(argv[1]);
     expect(core && core->init(core), "initialize mGBA");
@@ -54,7 +54,7 @@ int main(int argc, char** argv)
     for (int i = 0; i < 4; ++i)
         key(KEY_DOWN);
     key(KEY_A);
-    for (int i = 0; i < 16; ++i)
+    for (int i = atoi(argv[4]); i > 0; --i)
         key(KEY_UP);
     FILE* plan = fopen(argv[3], "r");
     expect(plan != NULL, "catalog plan");

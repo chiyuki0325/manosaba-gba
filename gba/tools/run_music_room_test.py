@@ -19,7 +19,32 @@ def main():
     rows=json.loads((GBA/'assets/music-room/catalog.json').read_text())['tracks'];index=next(i for i,r in enumerate(rows) if r['id']=='Bgm026')
     test=build('music_room_game_test',[GBA/'tools/music_room_game_test.c'])
     hiro=next(i for i,r in enumerate(rows) if r['id']=='Bgm037')
-    result=subprocess.run([str(test),str(rom),str(out),*[address(n) for n in ('music_room_runtime','home_runtime','save_runtime','mmLayerMain','_ZN8manosaba20graphics_performanceE')],str(index),str(rows[index]['bit']),str(hiro),str(len(rows))],capture_output=True,text=True,timeout=180)
+    yuki = next(i for i, r in enumerate(rows) if r["id"] == "Bgm048")
+    result = subprocess.run(
+        [
+            str(test),
+            str(rom),
+            str(out),
+            *[
+                address(n)
+                for n in (
+                    "music_room_runtime",
+                    "home_runtime",
+                    "save_runtime",
+                    "mmLayerMain",
+                    "_ZN8manosaba20graphics_performanceE",
+                )
+            ],
+            str(index),
+            str(rows[index]["bit"]),
+            str(hiro),
+            str(len(rows)),
+            str(yuki),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
     log=result.stdout+result.stderr;(out/'native.log').write_text(log);print(log,end='')
     for p in out.glob('*.ppm'):Image.open(p).resize((960,640),Image.Resampling.NEAREST).save(p.with_suffix('.png'))
     (out/'report.json').write_text(json.dumps(dict(passed=result.returncode==0,rom_sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),tracks=len(rows),native=log),ensure_ascii=False,indent=2)+'\n')

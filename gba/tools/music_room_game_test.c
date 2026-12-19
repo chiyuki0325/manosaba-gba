@@ -137,7 +137,7 @@ static void select_track(unsigned index)
 }
 int main(int argc, char** argv)
 {
-    expect(argc == 12, "ROM output room home save music graphics source_index source_bit hiro_index count");
+    expect(argc == 13, "ROM output room home save music graphics source_index source_bit hiro_index count yuki_index");
     output = argv[2];
     room_address = strtoul(argv[3], 0, 16);
     home_address = strtoul(argv[4], 0, 16);
@@ -237,6 +237,7 @@ int main(int argc, char** argv)
     expect(stress != 0, "host later-progress fixture");
     memcpy(stress, flash, 131072);
     stress[at + 256 + 112 + 36 / 8] |= 1u << (36 % 8);
+    stress[at + 256 + 112 + 47 / 8] |= 1u << (47 % 8);
     uint32_t checksum = crc(stress + at + 64, 256 + 120 - 64);
     memcpy(stress + at + 12, &checksum, 4);
     checksum = crc(stress + at, 24);
@@ -256,6 +257,20 @@ int main(int argc, char** argv)
     }
     expect(room().playing == (unsigned)atoi(argv[10]) + 1, "full HirO continues through scrolling and page changes");
     screenshot(output, "hiro-library");
+    select_track(atoi(argv[12]));
+    tap(KEY_A);
+    ready();
+    expect(room().playing == (unsigned)atoi(argv[12]) + 1 && core->busRead8(core, music_address + 2) == 0,
+           "yUki starts with 046 when only the full track is unlocked");
+    song = core->busRead32(core, music_address + 24);
+    for (unsigned order = 1; order <= 8; ++order)
+    {
+        for (int i = 0; i < 200 && core->busRead8(core, music_address + 2) < order; ++i)
+            run(1);
+        expect(core->busRead32(core, music_address + 24) == song && core->busRead8(core, music_address + 2) == order,
+               "yUki plays 046, 047 and 048 in order in one module");
+    }
+    screenshot(output, "yuki-library");
     tap(KEY_B);
     // A real old-format global prefix with a different story signature must migrate.
     for (unsigned length = 112; length >= 92; length -= 20)
@@ -320,7 +335,8 @@ int main(int argc, char** argv)
     screenshot(output, "trial-collected");
     free(flash);
     printf("PASS: collected-track formal room, real script unlock, global Flash migration92/112->120, old-signature "
-           "options/gallery, cold reset, audition isolation and full HirO; peak_ticks=%u room_frames=%u missed=%u "
+           "options/gallery, cold reset, audition isolation, HirO and yUki 046-047-048; peak_ticks=%u room_frames=%u "
+           "missed=%u "
            "PCM=%u\n",
            peak, room_frames, missed, pcm);
     expect(peak < 4389 && !missed, "music room stays in frame budget");

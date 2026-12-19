@@ -8,6 +8,7 @@ void stop();
 void set_volume(int volume_q10);
 void set_loop(bool loop);
 void update();
+int frames_to_sixteenth();
 void pause();
 void resume();
 bool playing();

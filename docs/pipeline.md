@@ -100,7 +100,7 @@ make -C gba SAVE_BACKEND=sram -j12
 
 - `assets/music/runtime.json`：资源名、逻辑别名／版本、音量、首播与循环入口和跨编号前奏映射。
 - `assets/music/catalog.json`：调试试听目录及当前版本说明。
-- `assets/music/room-titles.tsv`：用户编辑的正式音乐馆标题；047 隐藏。
+- `assets/music/room-titles.tsv`：用户编辑的正式音乐馆标题。yUki 只列 Bgm048，《愛の残滓》只列 Song001。Bgm046、Bgm047 和 Bgm049 两个版本均不计入收集。
 - `tools/music_cues.py`：读取上述配置和 XM 头，生成 C++ 映射；可选 `--audit DIR` 额外输出源剧本覆盖报告。
 
 mmutil 统一打包并去重音乐与音效采样，不能并发运行多个共用临时目录的转换器。音乐不保存播放坐标；读档从逻辑曲目入口起播。
