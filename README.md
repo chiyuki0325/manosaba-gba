@@ -20,10 +20,6 @@
 
 自动播放时右上角显示单箭头，每 1.6 秒翻页或推进。同一句对话的第二页如果只有一行，只停留 0.8 秒。
 
-## 存档兼容性
-
-当前代码沿用 v5 存档格式。更新前请备份电池存档，用副本冷启动。遇到“无安全空页”或“已暂停存档”时，参阅[存档异常说明](docs/known-issues.md#2026-12-17-flash-错位全局页与倒流)。
-
 ## 编译
 
 ```sh
@@ -58,21 +54,8 @@ make -C gba release SAVE_BACKEND=sram -j12  # SRAM兼容正式版：gba/manosaba
 
 ## 维护文档
 
-在仓库根目录运行以下命令格式化手写 C/C++ 源码与测试（需安装 `uv`）：
-
-```sh
-git ls-files -z --cached --others --exclude-standard -- '*.c' '*.cpp' '*.h' '*.hpp' |
-  xargs -0 -r uv tool run --from clang-format==21.1.8 clang-format -i
-```
-
-只检查格式时，将 `-i` 换成 `--dry-run --Werror`。生成资源和固定数据表由 `.clang-format-ignore` 排除。
-
 - [管线、准备资产与外部音乐输入](docs/pipeline.md)
 - [架构、状态和存档](docs/architecture.md)
 - [测试入口与精简审计](docs/testing.md)
 - [已知问题与最近一次全量验证](docs/known-issues.md)
 - [中文剧本格式](story/README.md) · [校字记录](story/typo-corrections.md)
-
-1.2.0 发布 Flash ROM 为 30,105,936 B，距离 32 MiB 上限还剩 3,448,496 B。原作安装、完整解包媒体、开发环境、缓存和测试输出不纳入版本控制。
-
-Flash版提供27个手动槽，SRAM兼容版提供8个手动槽；两版另有自动档和重试。正文固定1254B，详见[存档容量](docs/save-capacity.md)。使用[存档转换工具](https://imgsrc.chyk.ink/manosaba-gba-save-converter.html)在两版之间迁移，支持电脑／手机及.sav／.srm。
