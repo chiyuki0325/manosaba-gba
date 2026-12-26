@@ -7,7 +7,7 @@ enum class dialogue_playback_mode
 {
     normal = 0,
     fast = 48,
-    automatic = 96
+    automatic = 144
 };
 
 class dialogue_playback

@@ -157,15 +157,15 @@ int main(int argc, char** argv)
     tap(KEY_A);
     expect(pc() == sentence && dialogue_pixels() == first_page, "replay reaches the same two-page sentence");
     double_tap_r();
-    frames(88);
-    expect(pc() == sentence && dialogue_pixels() == first_page, "autoplay keeps the first page for 1.6 seconds");
+    frames(136);
+    expect(pc() == sentence && dialogue_pixels() == first_page, "autoplay keeps the first page for 2.4 seconds");
     for (int i = 0; i < 14 && dialogue_pixels() == first_page; ++i)
         frames(1);
     expect(pc() == sentence && dialogue_pixels() == second_page, "autoplay shows the same second page as A");
-    frames(42);
+    frames(68);
     expect(pc() == sentence && dialogue_pixels() == second_page, "the one-line second page stays readable");
     frames(14);
-    expect(pc() != sentence, "autoplay advances after the second page's 0.8-second wait");
+    expect(pc() != sentence, "autoplay advances after the second page's 1.2-second wait");
     puts("PASS: warning/cancel/confirm pixels, global Flash, pause return, folded two-line sentence and original final "
          "page");
     mCoreConfigDeinit(&core->config);

@@ -95,7 +95,9 @@ class dialogue_presenter
         if (_playback == dialogue_playback_mode::normal || !complete() || !can_advance())
             return false;
         _playback_frames += frames;
-        int interval = _short_second_page ? int(dialogue_playback_mode::fast) : int(_playback);
+        int interval = int(_playback);
+        if (_short_second_page && _playback == dialogue_playback_mode::automatic)
+            interval /= 2;
         return _playback_frames >= interval;
     }
     bool tick()
