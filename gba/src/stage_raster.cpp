@@ -116,7 +116,8 @@ STAGE_ARM void stage_render(const stage_player& player, uint8_t* pixels, int fir
             x = 120 * 256 + int((int64_t(dx) * cs - int64_t(dy) * sn) * zoom / (16384 * 256));
             y = 80 * 256 + int((int64_t(dx) * sn + int64_t(dy) * cs) * zoom / (16384 * 256));
             scale = scale * zoom / 256;
-            angle += camera.get(stage_property::angle);
+            angle = target >= stage_actor_count && target < stage_camera ? background_angle(entity, camera)
+                                                                         : angle + camera.get(stage_property::angle);
         }
         int c = sin_angle(angle + 90 * 256), s = sin_angle(angle);
         // Matrix increments are 16.16 source pixels per destination pixel.

@@ -46,23 +46,61 @@ static unsigned stage_player_at(unsigned bank)
     expect(0, "locate stage player");
     return 0;
 }
-static void adv27_cutins(unsigned banks, const char* directory)
+static void enter_adv(int ordinal)
 {
     debug_boot();
     press(KEY_DOWN);
     press(KEY_A);
-    for (int i = 0; i < 101 / 6; ++i)
+    for (int i = 0; i < ordinal / 6; ++i)
         press(KEY_RIGHT);
-    for (int i = 0; i < 101 % 6; ++i)
+    for (int i = 0; i < ordinal % 6; ++i)
         press(KEY_DOWN);
     press(KEY_A);
+}
+static void adv21_white_room(unsigned banks, const char* directory)
+{
+    enter_adv(152);
+    expect(metric(4) == 167, "enter Act 2 chapter 1 ADV21");
+    unsigned bank = banks + 167 * 24, events = core->busRead32(core, bank + 12);
+    unsigned line = core->busRead16(core, events + 6 * metric(5) + 4);
+    for (int i = 0; i < 160 && line < 307; ++i)
+    {
+        press(KEY_A);
+        line = core->busRead16(core, events + 6 * metric(5) + 4);
+    }
+    expect(line == 307, "reach the tilted room after Hiro is struck");
+    screenshot(directory, "adv21-white-room");
+    // Hide only the wash. The same blurred, rotated image must remain underneath.
+    unsigned wash;
+    image_command(bank, 251, &wash);
+    unsigned opacity = stage_player_at(bank) + 8 + 60 * wash + 16;
+    unsigned alpha = core->busRead32(core, opacity);
+    color_t washed[240 * 160];
+    memcpy(washed, pixels, sizeof washed);
+    core->busWrite32(core, opacity, 0);
+    frames(180);
+    for (int y = 20; y < 84; ++y)
+        for (int x = 24; x < 216; ++x)
+        {
+            int i = y * 240 + x;
+            for (int shift = 3; shift < 24; shift += 8)
+                expect(((washed[i] >> shift) & 31) == (((pixels[i] >> shift) & 31) + 31) / 2,
+                       "ADV21 white wash preserves the room geometry at half opacity");
+        }
+    core->busWrite32(core, opacity, alpha);
+    frames(180);
+    expect(!memcmp(pixels, washed, sizeof washed), "reapplying white restores the entire scene");
+}
+static void adv27_cutins(unsigned banks, const char* directory)
+{
+    enter_adv(101);
     expect(metric(4) == 109, "enter chapter 3 ADV27");
     unsigned bank = banks + 109 * 24, events = core->busRead32(core, bank + 12);
     unsigned stage = stage_player_at(bank), front, mask;
     image_command(bank, 163, &front);
     image_command(bank, 162, &mask);
     unsigned front_entity = stage + 8 + 60 * front, mask_entity = stage + 8 + 60 * mask;
-    const unsigned stops[] = {170, 195, 219, 299, 314, 326};
+    const unsigned stops[] = {170, 195, 219, 299, 314, 326, 506, 601};
     for (unsigned i = 0; i < sizeof stops / sizeof *stops; ++i)
     {
         unsigned line = core->busRead16(core, events + 6 * metric(5) + 4);
@@ -73,28 +111,41 @@ static void adv27_cutins(unsigned banks, const char* directory)
             press(KEY_A);
             line = core->busRead16(core, events + 6 * metric(5) + 4);
         }
-        expect(line == stops[i], "reach cut-in or following dialogue");
+        expect(line == stops[i], "reach ADV27 dialogue");
+        char name[32];
+        snprintf(name, sizeof name, "adv27-line-%u", line);
+        screenshot(directory, name);
+        if (line == 506 || line == 601)
+        {
+            // The court slot has been reused. Both close-ups frame Sherry's lit face on the right.
+            int bright = 0;
+            for (int y = 48; y < 80; ++y)
+                for (int x = 155; x < 218; ++x)
+                {
+                    unsigned rgb = pixels[y * 240 + x];
+                    bright += (rgb & 255) > 225 && ((rgb >> 8) & 255) > 175 && ((rgb >> 16) & 255) > 175;
+                }
+            expect(bright > 1000, "ADV27 close-up frames Sherry's face on the right");
+            continue;
+        }
         int split = line == 170 || line == 299 || line == 314;
         expect(core->busRead32(core, front_entity + 16) == (split ? 256u : 0u),
                "court foreground visible only during a split shot");
         expect(core->busRead32(core, mask_entity + 16) == (split ? 256u : 0u) &&
                    (!split || core->busRead16(core, mask_entity + 52) + 1 == core->busRead16(core, front_entity + 52)),
                "window clips the foreground, not the main background");
-        char name[32];
-        snprintf(name, sizeof name, "adv27-line-%u", line);
-        screenshot(directory, name);
     }
+    // The tilted close-up must cover the entire unrotated still beneath it.
+    unsigned lower;
+    image_command(bank, 586, &lower);
+    uint32_t closeup = frame_hash();
+    core->busWrite32(core, stage + 8 + 60 * lower + 16, 0);
+    frames(180);
+    expect(frame_hash() == closeup, "ADV27 close-up hides the lower CG even at the top left");
 }
 static void adv26_cutdown(unsigned banks, const char* directory)
 {
-    debug_boot();
-    press(KEY_DOWN);
-    press(KEY_A);
-    for (int i = 0; i < 157 / 6; ++i)
-        press(KEY_RIGHT);
-    for (int i = 0; i < 157 % 6; ++i)
-        press(KEY_DOWN);
-    press(KEY_A);
+    enter_adv(157);
     expect(metric(4) == 172, "enter Act 2 chapter 1 ADV26");
     unsigned bank = banks + 172 * 24, events = core->busRead32(core, bank + 12);
     unsigned stage = stage_player_at(bank), front, mask;
@@ -115,8 +166,7 @@ static void adv26_cutdown(unsigned banks, const char* directory)
         line = core->busRead16(core, events + 6 * metric(5) + 4);
     }
     expect(line == 63, "advance past ADV26 split");
-    expect(core->busRead32(core, front_entity + 16) == 0u &&
-               core->busRead32(core, mask_entity + 16) == 0u,
+    expect(core->busRead32(core, front_entity + 16) == 0u && core->busRead32(core, mask_entity + 16) == 0u,
            "ADV26 foreground exits with its window");
     screenshot(directory, "adv26-after-split");
     int held = 0;
@@ -182,8 +232,10 @@ int main(int argc, char** argv)
     press(KEY_B);
     expect(frame_hash() == restored, "pause return preserves the corrected background and dialogue");
     puts("PASS: real ADV02 background switch, covered-layer recovery and re-cover");
+    adv21_white_room(banks, argv[2]);
+    puts("PASS: ADV21 half-white overlay on the tilted room");
     adv27_cutins(banks, argv[2]);
-    puts("PASS: ADV27 court cut-ins, picnic and Warden");
+    puts("PASS: ADV27 court cut-ins, picnic, Warden and rotated close-up");
     adv26_cutdown(banks, argv[2]);
     puts("PASS: ADV26 split foreground exits with its window");
     mCoreConfigDeinit(&core->config);

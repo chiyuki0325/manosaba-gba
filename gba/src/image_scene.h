@@ -103,6 +103,7 @@ class image_scene
     uint32_t _selection_key = 0;
     int _selected_actor_images[3] = {-1, -1, -1};
     bool _scene_proxy = false;
+    uint8_t _white_alpha = 0;
     bn::optional<bn::regular_bg_tiles_ptr> _panel_tiles;
     bn::optional<bn::regular_bg_map_ptr> _panel_map;
     bn::optional<bn::regular_bg_attributes_hbe_ptr> _panel_hbe;
@@ -120,6 +121,7 @@ class image_scene
     void allocate();
     bool background_backend(bool regular);
     bool select_background_backend(int entity);
+    uint8_t white_wash(int below, int above) const;
     bool begin_background(int plane, int entity, int image, int variant);
     void regular_position(int image, int x, int y);
     void prepare();

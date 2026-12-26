@@ -15,6 +15,12 @@ struct stage_entity
         return int(values[int(property)]);
     }
 };
+// Backgrounds keep Unity's Y-up rotation in the script and save data.
+// In screen coordinates a clockwise camera roll and a positive object rotation oppose each other.
+inline int background_angle(const stage_entity& entity, const stage_entity& camera)
+{
+    return camera.get(stage_property::angle) - entity.get(stage_property::angle);
+}
 class stage_player
 {
   public:

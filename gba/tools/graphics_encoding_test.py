@@ -175,6 +175,11 @@ class EncodingTest(unittest.TestCase):
             keys.append([-200*256,0,0,0]);commands.append([0,len(keys)-1,1,1,target,0,0])
         program['events'][0][1]=len(commands)
         self.assertEqual(scene_proxy_usage([program],assets),{'a'})
+        # ADV27's clockwise close-up covers the upper left despite its off-screen pivot.
+        for prop,value in enumerate((180,224,3,-45)):
+            keys.append([value*256,0,0,0]);commands.append([0,len(keys)-1,1,1,5,prop,0])
+        program['events'][0][1]=len(commands)
+        self.assertEqual(scene_proxy_usage([program],assets),set())
 
     def test_actor_palette_and_warm_encoding(self):
         with tempfile.TemporaryDirectory() as directory:

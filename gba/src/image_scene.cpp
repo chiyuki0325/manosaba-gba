@@ -103,12 +103,18 @@ uint64_t material_key(const stage_entity& entity)
         value = (value << 9) | unsigned(bn::clamp(entity.get(prop), 0, 256));
     return value;
 }
-uint16_t tinted(uint16_t rgb, const stage_entity& entity)
+uint16_t tinted(uint16_t rgb, const stage_entity& entity, int white = 0)
 {
     int light = bn::clamp(entity.get(stage_property::tint), 0, 256);
     int r = (rgb & 31) * light * bn::clamp(entity.get(stage_property::red), 0, 256) / 65536;
     int g = ((rgb >> 5) & 31) * light * bn::clamp(entity.get(stage_property::green), 0, 256) / 65536;
     int b = ((rgb >> 10) & 31) * light * bn::clamp(entity.get(stage_property::blue), 0, 256) / 65536;
+    if (white)
+    {
+        r += (31 - r) * white / 256;
+        g += (31 - g) * white / 256;
+        b += (31 - b) * white / 256;
+    }
     return uint16_t(r | (g << 5) | (b << 10));
 }
 struct point
@@ -136,10 +142,9 @@ struct actor_transform
         return {center.x + dx * c - dy * s, center.y + dx * s + dy * c};
     }
 };
-actor_transform transform(const stage_entity& entity, const stage_entity& camera, int nominal_scale = 256,
-                          int baked_angle = 0)
+actor_transform transform_at_angle(const stage_entity& entity, const stage_entity& camera, int degrees,
+                                   int nominal_scale)
 {
-    int degrees = entity.get(stage_property::angle) + camera.get(stage_property::angle) - baked_angle;
     int scale = entity.get(stage_property::scale) * camera.get(stage_property::scale) / 256;
     if (nominal_scale != 256)
         scale = scale * 256 / nominal_scale;
@@ -149,6 +154,12 @@ actor_transform transform(const stage_entity& entity, const stage_entity& camera
     auto angle = fx(degrees);
     return {center, bn::degrees_lut_cos_safe(angle).data() * scale / 4096,
             bn::degrees_lut_sin_safe(angle).data() * scale / 4096};
+}
+actor_transform transform(const stage_entity& entity, const stage_entity& camera, int nominal_scale = 256,
+                          int baked_angle = 0)
+{
+    int degrees = entity.get(stage_property::angle) + camera.get(stage_property::angle) - baked_angle;
+    return transform_at_angle(entity, camera, degrees, nominal_scale);
 }
 
 bool part_visible(const actor_transform& t, const graphic_asset& asset, const graphic_part& part, int margin)
@@ -258,7 +269,7 @@ __attribute__((noinline)) bool part_needed(const actor_transform& placement, con
 
 bool covers_screen(const stage_entity& entity, const stage_entity& camera, const graphic_asset& asset)
 {
-    auto t = transform(entity, camera);
+    auto t = transform_at_angle(entity, camera, background_angle(entity, camera), 256);
     int64_t length = int64_t(t.c) * t.c + int64_t(t.s) * t.s;
     for (int corner = 0; corner < 4; ++corner)
     {
@@ -585,7 +596,7 @@ __attribute__((noinline)) bool image_scene::select_background_backend(int entity
         const auto& camera = _player.entity(stage_camera);
         const auto& state = _player.entity(entity);
         regular = state.get(stage_property::scale) * camera.get(stage_property::scale) == 65536 &&
-                  state.get(stage_property::angle) + camera.get(stage_property::angle) == 0;
+                  background_angle(state, camera) == 0;
     }
     if (image < 0)
         regular = bool(_backgrounds[1].regular);
@@ -1182,6 +1193,20 @@ __attribute__((noinline)) void image_scene::select_actor_cache(int* images, cons
     }
 }
 
+// Fold a full-screen white wash into the room palette. Characters above it
+// keep their own palettes and the room keeps the affine BG during transitions.
+__attribute__((noinline)) uint8_t image_scene::white_wash(int below, int above) const
+{
+    const auto& wash = _player.entity(above);
+    const auto& asset = graphic_assets[wash.image];
+    int opacity = wash.get(stage_property::opacity);
+    if (asset.kind == graphic_kind::solid && opacity < 256 && tinted(asset.color, wash) == 0x7fff &&
+        graphic_assets[image_for(below)].kind == graphic_kind::bg && clip_for(above) < 0 &&
+        covers_screen(wash, _player.entity(stage_camera), asset))
+        return uint8_t(opacity);
+    return 0;
+}
+
 #ifdef __arm__
 __attribute__((section(".iwram"), target("arm")))
 #endif
@@ -1207,6 +1232,12 @@ void image_scene::prepare()
         backgrounds[j] = value;
     }
     int wanted[2] = {count > 1 ? backgrounds[count - 2] : -1, count ? backgrounds[count - 1] : -1};
+    _white_alpha = count == 2 ? white_wash(wanted[0], wanted[1]) : 0;
+    if (_white_alpha)
+    {
+        wanted[1] = wanted[0];
+        wanted[0] = -1;
+    }
     int overlay = image_for(stage_overlay);
     const auto& overlay_state = _player.entity(stage_overlay);
     if (overlay >= 0 && overlay_state.get(stage_property::opacity) > 0)
@@ -1482,7 +1513,8 @@ void image_scene::positions()
             continue;
         auto& bg = _backgrounds[plane];
         const auto& asset = graphic_assets[bg.image];
-        uint64_t material = material_key(_player.entity(entity));
+        int white = plane ? _white_alpha : 0;
+        uint64_t material = (material_key(_player.entity(entity)) << 8) | unsigned(white);
         if (bg.material != material)
         {
             if (asset.kind == graphic_kind::solid)
@@ -1490,7 +1522,7 @@ void image_scene::positions()
             else if (asset.kind == graphic_kind::bg)
                 for (int color = 1; color < 112; ++color)
                     _palette->set_color(plane * 112 + color,
-                                        bn::color(tinted(asset.palette[color], _player.entity(entity))));
+                                        bn::color(tinted(asset.palette[color], _player.entity(entity), white)));
             bg.material = material;
         }
     }
@@ -1513,7 +1545,7 @@ void image_scene::positions()
             bg.set_priority(_scene_proxy ? 1 : 2);
             bg.set_position(fx(point.x - 120 * 256), fx(point.y - 80 * 256));
             bg.set_scale(fx(entity.get(stage_property::scale) * camera.get(stage_property::scale) / 256));
-            bg.set_rotation_angle_safe(-fx(entity.get(stage_property::angle) + camera.get(stage_property::angle)));
+            bg.set_rotation_angle_safe(-fx(background_angle(entity, camera)));
             bg.set_visible(_visible && (_double_buffer || settled));
             bg.set_blending_top_enabled(entity.get(stage_property::opacity) < 256);
         }

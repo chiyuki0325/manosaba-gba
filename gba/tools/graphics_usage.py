@@ -39,7 +39,7 @@ def scene_proxy_usage(programs,assets):
             camera=state[11];ca=math.radians(camera['angle']/256);cz=camera['scale']/256
             dx=item['x']/256-120-camera['x']/256;dy=item['y']/256-80-camera['y']/256
             cx=120+(dx*math.cos(ca)-dy*math.sin(ca))*cz;cy=80+(dx*math.sin(ca)+dy*math.cos(ca))*cz
-            angle=math.radians(item['angle']/256)+ca;scale=item['scale']/256*cz
+            angle=ca-math.radians(item['angle']/256);scale=item['scale']/256*cz
             w,h=assets[item['image']]['size']
             return all(abs((x-cx)*math.cos(angle)+(y-cy)*math.sin(angle))<=w*scale/2+.01 and abs(-(x-cx)*math.sin(angle)+(y-cy)*math.cos(angle))<=h*scale/2+.01 for x,y in ((0,0),(0,160),(240,0),(240,160)))
         for event in program['events']:
