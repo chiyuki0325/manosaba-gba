@@ -638,7 +638,7 @@ static void shake_capture(void)
 static unsigned heat_control(void)
 {
     struct GBA* gba = core->board;
-    return gba->memory.io[0xde / 2];
+    return gba->memory.io[0xba / 2];
 }
 static void heat_capture(int enabled)
 {
@@ -659,9 +659,9 @@ static void heat_capture(int enabled)
     int previous_count = 0;
     for (int frame = 0; frame < 64; ++frame)
     {
-        expect((heat_control() & 0xb200) == 0xa200, "heat uses repeating HBlank DMA3");
-        unsigned source = gba->memory.io[0xd4 / 2] | (unsigned)gba->memory.io[0xd6 / 2] << 16;
-        unsigned dest = gba->memory.io[0xd8 / 2] | (unsigned)gba->memory.io[0xda / 2] << 16;
+        expect((heat_control() & 0xb200) == 0xa200, "heat uses repeating HBlank DMA0");
+        unsigned source = gba->memory.io[0xb0 / 2] | (unsigned)gba->memory.io[0xb2 / 2] << 16;
+        unsigned dest = gba->memory.io[0xb4 / 2] | (unsigned)gba->memory.io[0xb6 / 2] << 16;
         expect(dest >= 0x04000010 && dest <= 0x0400001c && !(dest & 3),
                "heat writes only one background horizontal scroll register");
         unsigned hash = 2166136261u, low = 512, high = 0;

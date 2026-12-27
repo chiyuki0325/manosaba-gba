@@ -21,7 +21,6 @@ void trial_scene::protect() const
 namespace
 {
 BN_DATA_EWRAM_BSS bn::regular_bg_map_cell trial_cells[1024];
-alignas(4) BN_DATA_EWRAM_BSS uint16_t heat_rows[2][160];
 constexpr int rows = 20, column_bytes = rows * 32, view_bytes = 32 * column_bytes;
 int rounded(int value, int divisor)
 {
@@ -123,7 +122,7 @@ void trial_scene::heat(bool enabled, bool animate)
     {
         if (_heat_dma)
         {
-            bn::hdma::stop();
+            bn::hdma::high_priority_stop();
             _heat_dma = false;
         }
         return;
@@ -133,13 +132,11 @@ void trial_scene::heat(bool enabled, bool animate)
         return;
     if (animate)
         _heat_phase = uint8_t((_heat_phase + 1) & 63);
-    _heat_front ^= 1;
-    auto* rows = heat_rows[_heat_front];
+    auto* rows = video_upload::scanlines();
     court_heat_rows(rows, 8 - _bg->x().right_shift_integer(), _heat_phase);
     auto* target = reinterpret_cast<uint16_t*>(0x04000010 + 4 * id.value());
-    // Low-priority DMA3: music FIFO on DMA1/2 wins arbitration. Butano disables
-    // HDMA for VBlank uploads, then rearms it after committing the BG registers.
-    bn::hdma::start(bn::span<const uint16_t>(rows, 160), *target);
+    // Like the CG bank switch, this is a single halfword per HBlank.
+    bn::hdma::high_priority_start(bn::span<const uint16_t>(rows, 160), *target);
     _heat_dma = true;
 }
 void trial_scene::shake(int x, int y)

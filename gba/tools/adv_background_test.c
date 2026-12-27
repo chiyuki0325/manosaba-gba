@@ -2,6 +2,7 @@
 #define main unused_smoke_main
 #include "smoke_test.c"
 #undef main
+#include <mgba/internal/gba/gba.h>
 
 static unsigned profile;
 static unsigned metric(int index)
@@ -56,6 +57,53 @@ static void enter_adv(int ordinal)
     for (int i = 0; i < ordinal % 6; ++i)
         press(KEY_DOWN);
     press(KEY_A);
+}
+// A single register sample misses mid-frame changes. Observe BG2 while
+// mGBA draws each row so a transient restart cannot hide in a settled frame.
+static void (*draw_row)(struct GBAVideoRenderer*, int);
+static uint8_t tile_banks[160];
+static void observe_row(struct GBAVideoRenderer* renderer, int y)
+{
+    struct GBA* gba = core->board;
+    tile_banks[y] = (gba->memory.io[0x0c / 2] >> 2) & 3;
+    draw_row(renderer, y);
+}
+static void adv08_bands(unsigned banks, const char* directory)
+{
+    enter_adv(227);
+    expect(metric(4) == 250, "enter Act 2 chapter 5 ADV08");
+    unsigned events = core->busRead32(core, banks + 250 * 24 + 12);
+    struct GBAVideoRenderer* renderer = ((struct GBA*)core->board)->video.renderer;
+    draw_row = renderer->drawScanline;
+    renderer->drawScanline = observe_row;
+    uint8_t exterior[160];
+    unsigned checked = 0, groups = 0, line = 0;
+    for (int f = 0; f < 4000 && line < 167; ++f)
+    {
+        core->setKeys(core, f % 32 < 3 ? KEY_A : 0);
+        frames(1);
+        line = core->busRead16(core, events + metric(5) * 6 + 4);
+        if (line < 74)
+            continue;
+        if (!checked)
+        {
+            memcpy(exterior, tile_banks, sizeof exterior);
+            expect(exterior[0] != exterior[159], "prison exterior uses both tile banks");
+        }
+        if (memcmp(exterior, tile_banks, sizeof exterior))
+        {
+            fprintf(stderr, "ADV08 line %u frame %d\n", line, f);
+            screenshot(directory, "adv08-scanline-restart");
+            expect(0, "actor uploads preserve every BG2 tile bank on the stationary exterior");
+        }
+        if (line >= 141 && line <= 161)
+            ++groups;
+        ++checked;
+    }
+    renderer->drawScanline = draw_row;
+    core->setKeys(core, 0);
+    expect(line == 167 && groups >= 300, "reach the dialogue after all five cast changes");
+    printf("PASS: ADV08 stable BG2 banks for %u frames including %u group frames\n", checked, groups);
 }
 static void adv21_white_room(unsigned banks, const char* directory)
 {
@@ -232,6 +280,7 @@ int main(int argc, char** argv)
     press(KEY_B);
     expect(frame_hash() == restored, "pause return preserves the corrected background and dialogue");
     puts("PASS: real ADV02 background switch, covered-layer recovery and re-cover");
+    adv08_bands(banks, argv[2]);
     adv21_white_room(banks, argv[2]);
     puts("PASS: ADV21 half-white overlay on the tilted room");
     adv27_cutins(banks, argv[2]);

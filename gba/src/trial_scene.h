@@ -70,7 +70,7 @@ class trial_scene
     int8_t _shake_x = 0, _shake_y = 0;
     int8_t _actor_shake_x = 0, _actor_shake_y = 0;
     bool _heat = false, _heat_dma = false;
-    uint8_t _heat_phase = 0, _heat_front = 0;
+    uint8_t _heat_phase = 0;
     bool _map_pending = false, _demo = false, _clearing = false, _background_only = false, _pan = false,
          _pan_reload = false;
     void column(int physical, int source);

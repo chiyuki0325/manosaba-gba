@@ -9,12 +9,6 @@
 extern "C" const uint32_t cg_band_offsets[], background_band_offsets[];
 namespace manosaba
 {
-namespace
-{
-alignas(4) BN_DATA_EWRAM_BSS uint16_t control[2][160];
-unsigned front = 0;
-} // namespace
-
 const cg_bands* cg_bands::find(int image, int angle)
 {
     if (graphic_assets[image].kind != graphic_kind::bg)
@@ -81,7 +75,7 @@ void cg_bands::position(const bn::affine_bg_ptr& bg, const bn::affine_bg_tiles_p
     int seam = (176 + split * 8) * 256;
     unsigned common = (2 << 14) | (bg.map().id() << 8) | bg.priority();
     unsigned upper = common | (bg.tiles().cbb() << 2), lower = common | (bottom.cbb() << 2);
-    auto* rows = control[front ^= 1];
+    auto* rows = video_upload::scanlines();
     // Butano seeds line 0 from the last entry before arming HBlank DMA.
     rows[159] = y < seam ? upper : lower;
     for (int i = 0; i < 159; ++i)
@@ -89,12 +83,14 @@ void cg_bands::position(const bn::affine_bg_ptr& bg, const bn::affine_bg_tiles_p
         y += step;
         rows[i] = y < seam ? upper : lower;
     }
-    bn::hdma::start(bn::span<const uint16_t>(rows, 160), *reinterpret_cast<uint16_t*>(0x0400000c));
+    // DMA0 carries just one halfword per line. DMA3 remains available for
+    // tile uploads without restarting this table during visible scanlines.
+    bn::hdma::high_priority_start(bn::span<const uint16_t>(rows, 160), *reinterpret_cast<uint16_t*>(0x0400000c));
 }
 
 void cg_bands::stop()
 {
-    bn::hdma::stop();
+    bn::hdma::high_priority_stop();
 }
 
 void cg_bands::protect(const bn::affine_bg_tiles_ptr& bottom)

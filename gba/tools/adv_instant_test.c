@@ -83,9 +83,10 @@ int main(int argc, char** argv)
                 cg_started = 1;
                 ++cg_frames;
                 unsigned hash = 2166136261u;
-                for (int y = 12; y < 82; ++y)
+                // Include the first visible rows: a late map upload can tear just the top of the CG.
+                for (int y = 0; y < 82; ++y)
                     for (int x = 40; x < 220; ++x)
-                        hash = (hash ^ pixels[y * 240 + x]) * 16777619u;
+                        hash = (hash ^ (pixels[y * 240 + x] & 0xffffffu)) * 16777619u;
                 unsigned index = 0;
                 while (index < cg_hash_count && cg_hashes[index] != hash)
                     ++index;

@@ -1725,20 +1725,8 @@ int image_scene::commit(int bytes)
     for (int plane = 0; plane < 2; ++plane)
     {
         auto& bg = _backgrounds[plane];
-        if (bg.cursor < bg.bytes)
-        {
-            auto target = bg.regular ? bg.regular_tiles->vram().value() : bg.affine_tiles[bg.front]->vram().value();
-            if (plane && _bands && _bands->split)
-            {
-                auto bottom = bg.affine_tiles[bg.front ^ 1]->vram().value();
-                video_upload::upload(scenery_pixels(1)[0], 512, target[0]);
-                video_upload::upload(scenery_pixels(1)[512], 256, bottom[0]);
-                video_upload::upload(band_tail()[0], 256, bottom[256]);
-            }
-            else
-                video_upload::upload(scenery_pixels(plane)[0], bg.bytes / 32, target[0]);
-            bg.cursor = bg.bytes;
-        }
+        // A full bank swap may outlast VBlank. Publish the map and upper
+        // tiles first, before the display needs the first row of the new image.
         if (bg.map_pending)
         {
             if (bg.regular)
@@ -1755,6 +1743,20 @@ int image_scene::commit(int bytes)
                 video_upload::upload(top_cells[0], 4096, map[0]);
             }
             bg.map_pending = false;
+        }
+        if (bg.cursor < bg.bytes)
+        {
+            auto target = bg.regular ? bg.regular_tiles->vram().value() : bg.affine_tiles[bg.front]->vram().value();
+            if (plane && _bands && _bands->split)
+            {
+                auto bottom = bg.affine_tiles[bg.front ^ 1]->vram().value();
+                video_upload::upload(scenery_pixels(1)[0], 512, target[0]);
+                video_upload::upload(scenery_pixels(1)[512], 256, bottom[0]);
+                video_upload::upload(band_tail()[0], 256, bottom[256]);
+            }
+            else
+                video_upload::upload(scenery_pixels(plane)[0], bg.bytes / 32, target[0]);
+            bg.cursor = bg.bytes;
         }
     }
     return bytes;

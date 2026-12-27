@@ -17,6 +17,7 @@ void protect(const bn::regular_bg_ptr& bg);
 void protect(const bn::affine_bg_ptr& bg);
 void protect(const void* address, int bytes);
 void prepare();
+uint16_t* scanlines();
 bool pending();
 const bn::tile& stable_tile(const bn::tile& tile);
 bn::regular_bg_map_ptr map(const bn::regular_bg_map_item& item, const bn::regular_bg_tiles_ptr& tiles,
@@ -26,8 +27,6 @@ bn::affine_bg_map_ptr map(const bn::affine_bg_map_item& item, const bn::affine_b
 // VRAM publication only; CPU canvas composition must finish synchronously.
 void copy(const void* source, void* target, int bytes);
 bn::tile& sprite_tile(bn::tile* target);
-void begin();
-void end();
 void transfer(const void* source, void* target, int bytes);
 template <class T> void upload(const T& source, int count, T& target)
 {

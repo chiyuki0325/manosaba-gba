@@ -17,10 +17,6 @@ namespace bn::sprite_tiles_manager
 {
 void update();
 }
-namespace bn::hdma_manager
-{
-bool commit_entries(bool use_dma);
-}
 namespace manosaba::video_upload
 {
 bool finishing = false;
@@ -42,6 +38,11 @@ struct protected_range
 BN_DATA_EWRAM_BSS bn::vector<copy_job, 128> jobs;
 BN_DATA_EWRAM_BSS bn::vector<protected_range, 32> protected_ranges;
 BN_DATA_EWRAM_BSS bn::tile overlay_pixels[36 + 9]; // Toast and fast-forward icon.
+// DMA0 reads one halfword per scanline. Multiple draws before the same
+// VBlank must all write the same back buffer, including on missed frames.
+alignas(4) BN_DATA_EWRAM_BSS uint16_t row_tables[2][160];
+int next_table = 0;
+bool table_pending = false;
 int toast_count = 0;
 bool recording = false, preloaded = false;
 void write(const copy_job& job, int first, int bytes)
@@ -119,6 +120,11 @@ const bn::tile& stable_tile(const bn::tile& tile)
     result = tile;
     return result;
 }
+uint16_t* scanlines()
+{
+    table_pending = true;
+    return row_tables[next_table];
+}
 void prepare()
 {
     unsigned bytes = 0;
@@ -142,10 +148,8 @@ void prepare()
         else
             ++i;
     }
-    begin();
     for (const auto& job : jobs)
         split_copy(job, false);
-    end();
     preloaded = true;
 }
 void reclaim()
@@ -178,14 +182,6 @@ void copy(const void* source, void* target, int bytes)
     graphics_performance.upload_pending = 1;
     jobs.push_back({static_cast<const uint16_t*>(source), static_cast<uint16_t*>(target), uint16_t(bytes), 0});
 }
-void begin()
-{
-    bn::hw::dma::stop_hdma(3);
-}
-void end()
-{
-    bn::hdma_manager::commit_entries(false);
-}
 void transfer(const void* source, void* target, int bytes)
 {
     if (recording)
@@ -195,6 +191,11 @@ void transfer(const void* source, void* target, int bytes)
 }
 void commit()
 {
+    if (table_pending)
+    {
+        next_table ^= 1;
+        table_pending = false;
+    }
     recording = false;
     for (const auto& job : jobs)
     {

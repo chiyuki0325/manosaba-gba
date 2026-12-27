@@ -262,14 +262,12 @@ void application::draw()
 }
 void application::commit()
 {
-    video_upload::begin();
     video_upload::commit();
     int remaining = _canvas.commit(65536);
     if (!_menu.open() && story_page() && !_pause_settings && !_home_load)
         _story.commit(remaining);
     else if (!_menu.open() && gallery_page())
         _gallery.commit(4096);
-    video_upload::end();
     if (story_page())
         _story.published(_canvas.ready());
 }
