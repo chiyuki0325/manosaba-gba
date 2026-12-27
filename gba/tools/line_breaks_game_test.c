@@ -126,8 +126,8 @@ int main(int argc, char** argv)
     expect(pc() == sentence, "changing layout keeps the current VM sentence");
     uint32_t first_page = dialogue_pixels();
     screenshot(argv[2], "sentence-original");
-    tap(KEY_A);
-    expect(pc() == sentence, "original layout still has the final short page");
+    tap(KEY_B);
+    expect(pc() == sentence, "B turns the page within the same sentence");
     uint32_t second_page = dialogue_pixels();
     expect(second_page != first_page, "manual pagination shows a different second page");
     screenshot(argv[2], "sentence-original-last-page");

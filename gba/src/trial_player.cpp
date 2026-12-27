@@ -465,7 +465,7 @@ bool trial_player::update(bool display_ready)
         return true;
     }
     // The base pass and the text pass are separate frames. Finish the pending
-    // text pass even when A already completed the typewriter and tick is idle.
+    // text pass even when the player already completed the typewriter and tick is idle.
     if (_map_stage.active() && !_map_stage.ready())
         return true;
     if (_dialogue.redrawing() || _full)
@@ -485,7 +485,9 @@ bool trial_player::update(bool display_ready)
                     (!_vm.reenact() || _vm.reenact_scene() < 0 || _reenact_stage.ready()) && _prepared;
     trial_runtime.interaction_ready = readable;
     _dialogue.frame(readable);
-    bool action = _advance.update(bn::keypad::a_held(), readable, 1 + bn::core::last_missed_frames());
+    bool debate = state == story_state::debate;
+    bool held = bn::keypad::a_held() || ((state == story_state::text || debate) && bn::keypad::b_held());
+    bool action = _advance.update(held, readable, frames);
     if (!readable)
         return _full;
     if (_full && _canvas_blank)
@@ -536,7 +538,6 @@ bool trial_player::update(bool display_ready)
     }
     if (action && _dialogue.complete() && !_dialogue.can_advance())
         action = false;
-    bool debate = _vm.state() == story_state::debate;
     bool skip = accelerated && (!debate || !_vm.debate_stopped()) && _dialogue.timed_advance(frames);
     if (debate)
     {

@@ -370,11 +370,12 @@ int main(int argc, char** argv)
     screenshot(argv[2], "adv04-typewriter-partial");
     frames(8);
     expect(frame_hash() != partial, "text reveals without advancing the script");
-    core->setKeys(core, KEY_A);
-    frames(180);
-    expect(frame_hash() == graphic_second, "A while revealing fills this page only");
-    frames(120);
-    expect(frame_hash() == graphic_second, "holding A does not skip subsequent dialogue");
+    key_frames(KEY_B, 8);
+    expect(frame_hash() == graphic_second, "B while revealing fills this page only");
+    key_frames(KEY_B, 120);
+    key_frames(KEY_A | KEY_B, 20);
+    key_frames(KEY_A, 20);
+    expect(frame_hash() == graphic_second, "holding B and rolling onto A cannot skip dialogue");
     screenshot(argv[2], "adv04-typewriter-filled");
     core->setKeys(core, 0);
     frames(1);
@@ -383,11 +384,11 @@ int main(int argc, char** argv)
     expect(frame_hash() == graphic_second, "short release bounce cannot advance");
     core->setKeys(core, 0);
     frames(12);
-    core->setKeys(core, KEY_A);
+    core->setKeys(core, KEY_B);
     frames(260);
-    expect(frame_hash() == graphic_third, "a fresh A press advances exactly one dialogue");
+    expect(frame_hash() == graphic_third, "a fresh B press advances exactly one dialogue like A");
     frames(120);
-    expect(frame_hash() == graphic_third, "long A press remains on the new dialogue");
+    expect(frame_hash() == graphic_third, "long B press remains on the new dialogue");
     core->setKeys(core, 0);
     frames(12);
     for (int i = 0; i < 15; ++i)
@@ -403,7 +404,7 @@ int main(int argc, char** argv)
     core->deinit(core);
     mLogSetDefaultLogger(NULL);
     mStandardLoggerDeinit(&logger);
-    puts("PASS: story flow, translucent UI, gradual text, A hold/bounce isolation, pause/resume and native graphics "
+    puts("PASS: story flow, translucent UI, gradual text, A/B hold/bounce isolation, pause/resume and native graphics "
          "navigation");
     return 0;
 }

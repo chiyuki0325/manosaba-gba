@@ -121,16 +121,16 @@ static void next_text(void)
     frames(120);
     tap(KEY_A);
 }
-static void reveal_debate(void)
+static void reveal_debate(unsigned key)
 {
     trial_runtime_profile before = metric();
-    expect(before.state == 6 && before.line_left > 120, "A reveal regression begins on a fresh timed statement");
-    core->setKeys(core, KEY_A);
+    expect(before.state == 6 && before.line_left > 120, "reveal regression begins on a fresh timed statement");
+    core->setKeys(core, key);
     frames(32);
     trial_runtime_profile after = metric();
     expect(after.state == 6 && after.actor == before.actor && after.duration == before.duration &&
                after.links == before.links,
-           "first A and held A only complete the current statement's typewriter");
+           "holding the advance button only completes the current statement's typewriter");
     expect(after.line_left < before.line_left && before.line_left - after.line_left <= 32 &&
                before.total_left - after.total_left <= 32,
            "revealing text keeps both timers running without charging the skipped tail");
@@ -505,7 +505,7 @@ int main(int argc, char** argv)
     no_legs();
     screenshot(directory, "trial-formal-entry");
     camera_sweep();
-    tap(KEY_A);
+    tap(KEY_B);
     wait_for(1, -1, 1);
     expect(metric().actor == 2, "wide-shot fallback follows Sherry's next statement");
     frames(140);
@@ -524,14 +524,14 @@ int main(int argc, char** argv)
     wait_for(6, -1, 1);
     expect(!playback_arrows(152), "entering discussion hides the autoplay arrow");
     expect(metric().links == 0, "formal first discussion statement has no objection point");
-    reveal_debate();
+    reveal_debate(KEY_B);
     screenshot(directory, "trial-formal-discussion");
     unsigned ordinary_total = metric().total_left, ordinary_left = metric().line_left;
-    tap(KEY_A);
+    tap(KEY_B);
     wait_for(6, -1, 1);
     expect(metric().total_left <= ordinary_total - ordinary_left &&
                ordinary_total - ordinary_left - metric().total_left < 80,
-           "second A advances a completed ordinary statement and charges its remaining time");
+           "second B advances a completed ordinary statement and charges its remaining time");
     for (int i = 0; i < 3800 && metric().state != 1; ++i)
     {
         frames(1);
@@ -604,7 +604,7 @@ int main(int argc, char** argv)
     frames(140);
     tap(KEY_A);
     wait_for(6, -1, 1);
-    reveal_debate();
+    reveal_debate(KEY_A);
     frames(200);
     expect(metric().links == 3, "three pink links survive reflow");
     screenshot(directory, "trial-game-debate");
@@ -617,12 +617,8 @@ int main(int argc, char** argv)
     key_frames(KEY_R, 4);
     expect(playback_arrows(152) == 2, "holding R in discussion still shows fast-forward");
     key_frames(0, 4);
-    const unsigned old_keys[] = {KEY_B, KEY_R};
-    for (int i = 0; i < 2; ++i)
-    {
-        tap(old_keys[i]);
-        expect(metric().state == 6, "old B/R no longer enter objection points");
-    }
+    tap(KEY_R);
+    expect(metric().state == 6, "R does not enter an objection point");
     const unsigned keys[] = {KEY_UP, KEY_LEFT, KEY_RIGHT};
     const char* names[] = {"trial-game-bubble-ema", "trial-game-bubble-approval", "trial-game-bubble-hiro"};
     for (int i = 0; i < 3; ++i)
@@ -638,10 +634,11 @@ int main(int argc, char** argv)
         expect(metric().choice == 1, "bubble down chooses return");
         tap(KEY_UP);
         expect(metric().choice == 0, "bubble up restores first choice");
-        tap(KEY_DOWN);
+        if (i)
+            tap(KEY_DOWN);
         left = metric().line_left;
         total = metric().total_left;
-        tap(KEY_A);
+        tap(i ? KEY_A : KEY_B);
         wait_for(6, -1, 1);
         expect(metric().line_left <= left && left - metric().line_left < 40,
                "cancel restores remaining utterance time");

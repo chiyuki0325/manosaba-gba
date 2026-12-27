@@ -669,7 +669,9 @@ bool story_scene::update(bool display_ready)
         _vm.state() == story_state::text)
         return true;
     _dialogue.frame(display_ready && !loading);
-    bool advance = _advance.update(bn::keypad::a_held(), display_ready && !loading && readable, frames);
+    bool dialogue = !_selecting && _vm.state() == story_state::text;
+    bool held = bn::keypad::a_held() || (dialogue && bn::keypad::b_held());
+    bool advance = _advance.update(held, display_ready && !loading && readable, frames);
     if (_selecting)
     {
         int previous = _selected;
