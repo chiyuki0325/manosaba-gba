@@ -76,6 +76,15 @@ stdgba_ldiv.o: $(LIBBUTANOABS)/hw/3rd_party/stdgba/src/stdgba_ldiv.s $(MANOSABA_
 
 # Music sequencing and mixing stay in IWRAM; only their non-cache state moves.
 MANOSABA_MAXMOD := $(LIBBUTANOABS)/hw/3rd_party/maxmod/src
+MIXER_TOOLS := $(MANOSABA_GBA_ROOT)/tools/maxmod
+MIXER_PATCH ?= $(MIXER_TOOLS)/mixer.patch
+
+# Patch only the local build copy. Resolve sample addresses after PCM compaction.
+mixer_asm.o: $(MANOSABA_MAXMOD)/gba/mixer_asm.s $(MIXER_PATCH) $(MIXER_TOOLS)/piano_offsets.py bn_audio_soundbank.bin $(MANOSABA_GBA_ROOT)/src/music_modules.inc
+	patch --batch --fuzz=0 -o mixer_asm.s $(MANOSABA_MAXMOD)/gba/mixer_asm.s < $(MIXER_PATCH)
+	$(PYTHON) $(MIXER_TOOLS)/piano_offsets.py > piano_offsets.h
+	$(CC) -x assembler-with-cpp -include piano_offsets.h $(CPPFLAGS) $(ASFLAGS) -c mixer_asm.s -o $@
+
 define MANOSABA_AUDIO_STATE_RULE
 $(1).o: $(MANOSABA_MAXMOD)/$(2)/$(1).c $(MANOSABA_GBA_ROOT)/Butano.mk $(MANOSABA_GBA_ROOT)/tools/audio_layout.py
 	$$(CC) -MMD -MP -MF $$(DEPSDIR)/$(1).d $$(CPPFLAGS) $$(CFLAGS) -c $$< -o $$@
