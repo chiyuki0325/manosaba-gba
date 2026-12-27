@@ -28,15 +28,36 @@ static void options(void)
     tap(KEY_A);
     expect(home().page == 2 && home().selected == 0, "formal options open at dialogue speed");
 }
-static void check_options(void)
+static void check_options(const char* out)
 {
-    for (unsigned i = 1; i <= 5; ++i)
+    for (unsigned i = 1; i <= 6; ++i)
     {
         tap(KEY_DOWN);
-        expect(home().selected == i % 5, "five settings wrap without a debug row");
+        expect(home().selected == i % 6, "six settings wrap without a debug row");
     }
     tap(KEY_UP);
-    expect(home().selected == 4, "up wraps to branch hints");
+    expect(home().selected == 5, "up wraps to LCD compensation");
+    uint32_t original = frame_hash();
+    screenshot(out, "options-original");
+    tap(KEY_RIGHT);
+    uint32_t corrected = frame_hash();
+    // Home palette entry 7 is neutral RGB(1,1,1). Check palette RAM, independent of the label.
+    expect(core->busRead16(core, 0x0500000e) == 0x0c63, "LCD correction lifts near-black gray");
+    screenshot(out, "options-lcd");
+    tap(KEY_LEFT);
+    expect(frame_hash() == original, "disabling LCD compensation restores every pixel");
+    tap(KEY_A);
+    expect(frame_hash() == corrected, "A enables the same correction without accumulating it");
+    tap(KEY_B);
+    frames(180);
+    core->reset(core);
+    wait_for_title();
+    tap(KEY_A);
+    options();
+    tap(KEY_UP);
+    expect(frame_hash() == corrected, "LCD compensation survives reset");
+    tap(KEY_UP);
+    expect(home().selected == 4, "branch hints stay in row five");
     tap(KEY_A);
     tap(KEY_START);
     expect(home().page == 2 && home().selected == 4, "A and Start do not open debug from options");
@@ -73,7 +94,7 @@ int main(int argc, char** argv)
     expect(home().page == 0, "title ignores debug/menu shortcuts");
     tap(KEY_A);
     options();
-    check_options();
+    check_options(argv[2]);
     screenshot(argv[2], "options-release");
     tap(KEY_B);
     for (int i = 0; i < 3; ++i)
@@ -110,12 +131,15 @@ int main(int argc, char** argv)
     tap(KEY_A);
     expect(home().page == 2, "pause settings open formal options");
     screenshot(argv[2], "pause-options-release");
+    tap(KEY_UP);
+    tap(KEY_A);
+    expect(core->busRead16(core, 0x0500000e) == 0x0421, "pause settings restore the original palette");
     tap(KEY_B);
     tap(KEY_B);
     frames(60);
     expect(core->busRead32(core, save_address) != 2, "settings and pause return to story");
     screenshot(argv[2], "story-release");
-    puts("PASS: no debug symbol; five settings; title, music, gallery, load, new game and pause return paths");
+    puts("PASS: six settings, LCD correction and reset; title, music, gallery, load, new game and pause return paths");
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
     mLogSetDefaultLogger(0);

@@ -65,6 +65,10 @@ class save_system
     {
         return !(_global.settings & 4);
     }
+    bool lcd_compensation() const
+    {
+        return _global.settings & 16;
+    }
     void setting(int index, int value);
     void editing_settings(bool value)
     {

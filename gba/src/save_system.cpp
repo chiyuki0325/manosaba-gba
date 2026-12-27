@@ -1,5 +1,6 @@
 #include "video_upload.h"
 #include "save_system.h"
+#include "lcd_colors.h"
 #include "reenact_data.h"
 #include "story_scene.h"
 #include "save_ui_data.h"
@@ -150,6 +151,11 @@ void save_system::setting(int index, int value)
         _global.settings = uint8_t((_global.settings & ~4) | (value ? 0 : 4));
     else if (index == 4)
         _global.settings = uint8_t((_global.settings & ~8) | (value ? 0 : 8));
+    else if (index == 5)
+    {
+        _global.settings = uint8_t((_global.settings & ~16) | (value ? 16 : 0));
+        set_lcd_compensation(lcd_compensation());
+    }
     _jobs[global].change();
 }
 void save_system::new_story()
@@ -488,6 +494,7 @@ void save_system::tick(story_scene& scene, bool gameplay)
             _global.volume = saved->volume;
             _global.settings = saved->settings;
             _global.reserved = saved->reserved;
+            set_lcd_compensation(lcd_compensation());
             sfx_player::set_master_volume(sound_level() * 256);
             music_player::set_master_volume(_global.volume);
             ++_gallery_revision;

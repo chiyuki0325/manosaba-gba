@@ -67,6 +67,9 @@ cg_band_bytes.o: $(MANOSABA_GBA_ROOT)/assets/graphics/cg-bands.bin $(MANOSABA_GB
 text_canvas.o: music_room_titles.inc
 music_room_titles.inc: $(MANOSABA_GBA_ROOT)/tools/music_room_titles.py $(MANOSABA_GBA_ROOT)/src/font_data.c $(MANOSABA_GBA_ROOT)/assets/music-room/catalog.json
 	$(PYTHON) $<
+lcd_colors.o: lcd_colors.inc
+lcd_colors.inc: $(MANOSABA_GBA_ROOT)/tools/lcd_colors.py
+	$(PYTHON) $<
 
 bn_hw_sram.bn_noflto.o: $(MANOSABA_GBA_ROOT)/tools/flash_sram_init.cpp $(MANOSABA_GBA_ROOT)/Butano.mk
 	$(CXX) -MMD -MP -MF $(DEPSDIR)/bn_hw_sram.bn_noflto.d $(CPPFLAGS) $(CXXFLAGS) -fno-lto -c $< -o $@

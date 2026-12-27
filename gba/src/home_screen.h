@@ -39,6 +39,10 @@ class home_screen
     }
 
   private:
+    int row_count() const
+    {
+        return _page == 2 ? 6 : _page == 1 ? 5 : 0;
+    }
     int _page = 0, _selected = 0, _paint = 0, _dirty = 0, _fade = 32;
     bool _hiro = false, _music = false, _shown = false;
     advance_button _advance;

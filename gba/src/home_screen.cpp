@@ -22,7 +22,7 @@ void home_screen::open(int page, bool hiro, int selected)
     _page = page;
     _selected = selected;
     _paint = 0;
-    _dirty = _page ? 31 : 0;
+    _dirty = (1 << row_count()) - 1;
     _shown = false;
     _advance.reset();
     if (!page)
@@ -49,7 +49,7 @@ void home_screen::title()
 void home_screen::repaint()
 {
     _paint = -1;
-    _dirty = _page ? 31 : 0;
+    _dirty = (1 << row_count()) - 1;
     _shown = false;
     _advance.reset();
 }
@@ -94,7 +94,7 @@ home_action home_screen::update(text_canvas& canvas, save_system& saves)
     if (bn::keypad::b_pressed())
         return home_action::back;
     int previous = _selected;
-    constexpr int count = 5;
+    int count = row_count();
     if (bn::keypad::up_pressed())
         _selected = (_selected + count - 1) % count;
     if (bn::keypad::down_pressed())
@@ -104,22 +104,24 @@ home_action home_screen::update(text_canvas& canvas, save_system& saves)
         _dirty |= (1 << previous) | (1 << _selected);
         play_ui_sound(ui_sound::move);
     }
-    if (_page == 2 && _selected < 5 - MANOSABA_DEBUG_MENU &&
-        (bn::keypad::left_pressed() || bn::keypad::right_pressed()))
+    if (_page == 2 && !(MANOSABA_DEBUG_MENU && _selected == 4) &&
+        (bn::keypad::left_pressed() || bn::keypad::right_pressed() || (_selected == 5 && action)))
     {
         int setting = _selected == 3 ? 4 : _selected == 4 ? 3 : _selected;
         int value = setting == 0   ? saves.dialogue_speed()
                     : setting == 1 ? saves.music_level()
                     : setting == 2 ? saves.sound_level()
                     : setting == 3 ? int(saves.branch_hints())
-                                   : int(saves.original_line_breaks());
+                    : setting == 4 ? int(saves.original_line_breaks())
+                                   : int(saves.lcd_compensation());
         value =
             setting >= 3 ? !value : bn::clamp(value + (bn::keypad::right_pressed() ? 1 : -1), 0, setting == 0 ? 2 : 4);
         if (setting == 4 && !value)
             return home_action::disable_breaks;
         saves.setting(setting, value);
         _dirty |= 1 << _selected;
-        play_ui_sound(ui_sound::move);
+        play_ui_sound(action ? ui_sound::confirm : ui_sound::move);
+        return home_action::none;
     }
     if (action)
     {
@@ -165,22 +167,29 @@ void home_screen::draw(text_canvas& canvas, const save_system& saves)
     }
     if (!_page)
         return;
-    for (int row = 0; row < 5; ++row)
+    for (int row = 0; row < row_count(); ++row)
         if (_dirty & (1 << row))
         {
-            const auto& image = home_rows[_page - 1][row][row == _selected];
-            canvas.stamp(image.x, image.y, image.width, image.height, image.pixels);
+            const auto& image = home_rows[_page - 1][bn::min(row, 4)][row == _selected];
             if (_page == 1)
             {
+                canvas.stamp(image.x, image.y, image.width, image.height, image.pixels);
                 const char* names[] = {"新游戏", "载入", "画廊", "音乐馆", "选项"};
                 int w = row == 1 || row == 2 || row == 4 ? 24 : 36;
                 canvas.text((240 - w) / 2, 11 + 31 * row, names[row]);
             }
             else
             {
-                const char* names[] = {"对话速度", "音乐音量", "音效音量", "原作文字拆行",
-                                       MANOSABA_DEBUG_MENU ? "debug入口" : "重要分支选项提示"};
-                int y = 29 + 25 * row;
+                const char* names[] = {"对话速度",
+                                       "音乐音量",
+                                       "音效音量",
+                                       "原作文字拆行",
+                                       MANOSABA_DEBUG_MENU ? "debug入口" : "重要分支选项提示",
+                                       "原装屏色彩补偿"};
+                // Reuse the five baked frames, trimming one blank scanline for six rows.
+                int top = 20 + 23 * row;
+                canvas.stamp(image.x, top, image.width, 23, image.pixels);
+                int y = top + 5;
                 if (row == 4 && MANOSABA_DEBUG_MENU)
                     canvas.text(93, y, names[row]);
                 else
@@ -199,9 +208,12 @@ void home_screen::draw(text_canvas& canvas, const save_system& saves)
                         canvas.text(161, y, label.c_str());
                     }
                     else
-                        canvas.text(161, y,
-                                    (row == 3 ? saves.original_line_breaks() : saves.branch_hints()) ? "< 开 >"
-                                                                                                     : "< 关 >");
+                    {
+                        bool enabled = row == 3   ? saves.original_line_breaks()
+                                       : row == 4 ? saves.branch_hints()
+                                                  : saves.lcd_compensation();
+                        canvas.text(161, y, enabled ? "< 开 >" : "< 关 >");
+                    }
                 }
             }
             _dirty &= ~(1 << row);
