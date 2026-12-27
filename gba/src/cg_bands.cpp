@@ -6,7 +6,7 @@
 #include "bn_hdma.h"
 #include <cstring>
 
-extern "C" const uint32_t cg_band_offsets[];
+extern "C" const uint32_t cg_band_offsets[], background_band_offsets[];
 namespace manosaba
 {
 namespace
@@ -17,13 +17,16 @@ unsigned front = 0;
 
 const cg_bands* cg_bands::find(int image, int angle)
 {
-    auto* regular = regular_graphic(image);
-    if (!regular)
+    if (graphic_assets[image].kind != graphic_kind::bg)
         return nullptr;
-    unsigned offset = cg_band_offsets[regular - graphic_regular_images];
+    auto* regular = regular_graphic(image);
+    // The gallery is indexed by CG rank. Room pictures use the original asset
+    // index so a room never qualifies as a CG for camera or gallery logic.
+    auto* table = regular ? cg_band_offsets : background_band_offsets;
+    unsigned offset = table[regular ? regular - graphic_regular_images : image];
     if (!offset)
         return nullptr;
-    auto* view = reinterpret_cast<const cg_bands*>(reinterpret_cast<const uint8_t*>(cg_band_offsets) + offset);
+    auto* view = reinterpret_cast<const cg_bands*>(reinterpret_cast<const uint8_t*>(table) + offset);
     if (!angle)
         return view;
     if (angle != view->closeup_angle * 256)

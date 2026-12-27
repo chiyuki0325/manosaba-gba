@@ -1,4 +1,4 @@
-// Payload SHA256: 72d18df7f2e3a996b891d7ac8d2bddda8460b3f9482f4d898f92303da8733465
+// Payload SHA256: 8886293952ee435d496129b3603b90bf2d238cb281d644d1d9d9738d526e810b
 .section .rodata.graphics_bytes,"a",%progbits
 .balign 4
 .global _ZN8manosaba14graphics_bytesE

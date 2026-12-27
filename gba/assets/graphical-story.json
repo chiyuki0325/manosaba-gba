@@ -5,10 +5,11 @@
   "rom_scripts": "all",
   "budgets": {
     "rom_bytes": 33554432,
-    "graphics_bytes": 18848560,
+    "graphics_bytes": 20248560,
     "cg_band_bytes": 990000,
-    "audio_reserve_bytes": 8388608,
-    "other_reserve_bytes": 2097152
+    "background_band_bytes": 1400000,
+    "audio_reserve_bytes": 9133100,
+    "other_reserve_bytes": 0
   },
   "effects": {
     "blur_levels": 2,

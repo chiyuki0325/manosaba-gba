@@ -59543,15 +59543,16 @@
     },
     "chapters": 282,
     "directory_estimate_bytes": 2463828,
-    "graphics_bytes": 13497886,
-    "payload_bytes": 9384952,
+    "graphics_bytes": 13099070,
+    "payload_bytes": 8986136,
     "program_bytes": 1613206,
-    "projected_total_bytes": 23983646,
-    "reserved_audio_bytes": 8388608,
-    "reserved_other_bytes": 2097152,
+    "projected_total_bytes": 22232170,
+    "reserved_audio_bytes": 9133100,
+    "reserved_other_bytes": 0,
     "rom_limit_bytes": 33554432,
     "shared_blobs": 141764,
     "actor_cache_bytes": 161628,
-    "cached_variants": 17
+    "cached_variants": 17,
+    "map_border_savings": 398816
   }
 }

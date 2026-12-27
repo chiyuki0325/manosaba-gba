@@ -12,6 +12,24 @@ from import_gba_graphics import png_object
 from encode_gba_graphics import rectangles,vector_tiles,encode_mask,encode_actor,train_family,color_centers,background_palette,quantize_background
 
 class EncodingTest(unittest.TestCase):
+    def test_shared_affine_map_compaction_keeps_offsets_and_lower_view(self):
+        from graphics_cpp import compact_maps
+
+        # 312 px starts four pixels into its first tile and still spans 40 columns.
+        full = bytearray(4096)
+        for y in range(20):
+            start = (22 + y) * 64 + 12
+            full[start:start+40] = bytes([y + 1]) * 40
+        lower = dict(map="lower", scale=256)
+        assets = {i: dict(kind="bg", width=312, height=160,
+                          variants=[dict(map="shared")], base_variants=[lower]) for i in range(2)}
+        offsets = dict(head=0, shared=4, lower=4100)
+        packed = compact_maps(assets, offsets, b"head" + full + b"tail")
+        self.assertEqual(offsets, dict(head=0, shared=4, lower=804))
+        self.assertEqual(packed, b"head" + b"".join(bytes([y+1])*40 for y in range(20)) + b"tail")
+        self.assertEqual([a["variants"][0]["scale"] for a in assets.values()], [0, 0])
+        self.assertEqual(lower["scale"], 256)
+
     def test_baked_portrait_sampling_is_independent_of_obj_partition(self):
         from actor_cache import bake
         raw=bytes([0x11])*32;payload=raw;offsets={'filled':0}
