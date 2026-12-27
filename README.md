@@ -50,13 +50,9 @@ make -C gba release SAVE_BACKEND=sram -j12  # SRAM兼容正式版：gba/manosaba
 
 ## 使用的 AI
 
-开发：GPT-6.1 Sol（共使用了 ~2200M tokens，订阅成本 ~175 元）
+开发：GPT-6.1 Sol、GPT-6.3 Astra（共使用了 ~4000M tokens，订阅成本 ~350 元）
 
-逆向：DeepSeek V4.1 Flash（成本 ~20 元）
-
-扒谱：[MuScriptor](https://muscriptor.kyutai.org)
-
-部分曲目由 GPT 6.3 Astra 重新扒谱/编曲，包括 Sar-gedy、EmA、AccUhEarts、yUki 和《愛の残滓》等。
+逆向：DeepSeek V4.1 Flash（成本 ~30 元）
 
 ## 版权声明
 
