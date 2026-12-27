@@ -11,6 +11,9 @@ def check_build(path):
     catalog=json.loads((GBA/'assets/graphics/catalog.json').read_text())
     budget=config()['budgets']
     graphics=catalog['rom']['graphics_bytes']
+    bands=(GBA/"assets/graphics/cg-bands.bin").stat().st_size
+    if bands>budget["cg_band_bytes"]:raise ValueError("CG supplement exceeds its ROM budget")
+    graphics+=bands
     graphics+=sum(p.stat().st_size for p in (GBA/'assets/trial').glob('*.bin')) if (GBA/'assets/trial').exists() else 0
     if graphics>budget['graphics_bytes']:raise ValueError('Native graphics exceed their ROM budget')
     # Already linked music consumes part of the audio allowance, not a second
@@ -21,7 +24,7 @@ def check_build(path):
     remaining_audio=max(0,budget['audio_reserve_bytes']-audio)
     reserved=rom+remaining_audio+budget['other_reserve_bytes']
     if reserved>budget['rom_bytes']:raise ValueError(f'Built ROM and audio/other reserves exceed cartridge size: {reserved:,}/{budget["rom_bytes"]:,}')
-    report=dict(rom_bytes=rom,physical_free_bytes=budget['rom_bytes']-rom,graphics_estimate_bytes=graphics,
+    report=dict(rom_bytes=rom,cg_band_bytes=bands,physical_free_bytes=budget['rom_bytes']-rom,graphics_estimate_bytes=graphics,
                 packed_audio_bytes=audio,audio_budget_bytes=budget['audio_reserve_bytes'],reserved_audio_bytes=remaining_audio,
                 reserved_other_bytes=budget['other_reserve_bytes'],remaining_after_reserves=budget['rom_bytes']-reserved)
     print(json.dumps(report,indent=2))

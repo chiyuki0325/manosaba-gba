@@ -1,5 +1,6 @@
 #include "video_upload.h"
 #include "image_scene.h"
+#include "cg_bands.h"
 #include "graphics_decode.h"
 #include "save_archive.h"
 #include "text_canvas.h"
@@ -34,6 +35,8 @@ void image_scene::protect() const
         if (bg.affine)
             video_upload::protect(*bg.affine);
     }
+    if (_bands && _bands->split)
+        cg_bands::protect(*_backgrounds[1].affine_tiles[_backgrounds[1].front ^ 1]);
     if (_panel_map)
     {
         auto cells = _panel_map->vram().value();
@@ -52,6 +55,11 @@ namespace
 bn::tile* scenery_pixels(int plane)
 {
     return video_upload::scenery + (plane ? 256 : 0);
+}
+// The first 424 tiles of book_pixels are reserved for concurrent OBJ uploads.
+bn::tile* band_tail()
+{
+    return reinterpret_cast<bn::tile*>(video_upload::book_pixels) + 424;
 }
 auto& top_cells = graphic_map_cells;
 BN_DATA_EWRAM_BSS bn::regular_bg_map_cell lower_cells[1024];
@@ -315,8 +323,18 @@ void image_scene::checkpoint(save_archive& a, int bank, int frame, bool double_b
     }
     _player.checkpoint(a);
 }
+void image_scene::stop_bands()
+{
+    if (_bands)
+    {
+        if (_bands->split)
+            cg_bands::stop();
+        _bands = nullptr;
+    }
+}
 void image_scene::reset()
 {
+    stop_bands();
 
     _dim = false;
     _selection_key = 0;
@@ -381,6 +399,7 @@ void image_scene::set_visible(bool visible)
     else
     {
 
+        stop_bands();
         _dim = false;
         _alpha_hbe.reset();
         _last_alpha = -1;
@@ -590,13 +609,27 @@ bool image_scene::background_backend(bool regular)
 __attribute__((noinline)) bool image_scene::select_background_backend(int entity)
 {
     int image = entity >= 0 ? image_for(entity) : -1;
-    bool regular = image >= 0 && _player.entity(entity).regular_cg;
-    if (regular)
+    bool regular = false;
+    const cg_bands* bands = nullptr;
+    if (image >= 0)
     {
         const auto& camera = _player.entity(stage_camera);
         const auto& state = _player.entity(entity);
-        regular = state.get(stage_property::scale) * camera.get(stage_property::scale) == 65536 &&
-                  background_angle(state, camera) == 0;
+        int angle = background_angle(state, camera);
+        int scale = state.get(stage_property::scale) * camera.get(stage_property::scale);
+        if (_double_buffer && !state.get(stage_property::blur) && (!angle || scale == 3 * 65536))
+            bands = cg_bands::find(image, angle);
+        regular = !angle && state.regular_cg && scale == 65536 && (!bands || bands->prefer_regular);
+        if (regular)
+            bands = nullptr;
+    }
+    if (bands != _bands)
+    {
+        stop_bands();
+        _bands = bands;
+        auto& bg = _backgrounds[1];
+        bg.image = bg.target = -1;
+        bg.bytes = bg.cursor = bg.decoded = 0;
     }
     if (image < 0)
         regular = bool(_backgrounds[1].regular);
@@ -640,6 +673,20 @@ __attribute__((noinline)) bool image_scene::begin_background(int plane, int enti
             std::memset(tile, 0, 64);
             std::memset(tile + 64, plane ? 113 : 1, 64);
         }
+        return true;
+    }
+    if (plane && _bands)
+    {
+        if (!_bands->split)
+        {
+            _bands->decode(image, 0, 256, scenery_pixels(1), 112);
+            bg.bytes = bg.decoded = 16384;
+            return true;
+        }
+        _bands->decode(image, 0, 384, scenery_pixels(1), 112);
+        video_upload::book_cache_dirty = true;
+        _bands->decode(image, 384, 128, band_tail(), 112);
+        bg.bytes = bg.decoded = 32768;
         return true;
     }
     const auto& data = graphic_assets[image].variants[variant];
@@ -715,7 +762,9 @@ bool image_scene::update(int frames, bool input)
             {
                 bg.front ^= 1;
                 bg.affine->set_tiles(*bg.affine_tiles[bg.front]);
-                if (graphic_assets[bg.image].kind == graphic_kind::solid)
+                if (_bands)
+                    _bands->expand_map(graphic_assets[bg.image].width);
+                else if (graphic_assets[bg.image].kind == graphic_kind::solid)
                 {
                     std::memset(top_cells, 0, sizeof(top_cells));
                     for (int y = 22; y < 42; ++y)
@@ -1547,6 +1596,8 @@ void image_scene::positions()
             bg.set_scale(fx(entity.get(stage_property::scale) * camera.get(stage_property::scale) / 256));
             bg.set_rotation_angle_safe(-fx(background_angle(entity, camera)));
             bg.set_visible(_visible && (_double_buffer || settled));
+            if (_bands && _bands->split)
+                _bands->position(bg, *upper.affine_tiles[upper.front ^ 1]);
             bg.set_blending_top_enabled(entity.get(stage_property::opacity) < 256);
         }
         alpha = bn::min(alpha, bn::clamp(entity.get(stage_property::opacity), 0, 256));
@@ -1677,7 +1728,15 @@ int image_scene::commit(int bytes)
         if (bg.cursor < bg.bytes)
         {
             auto target = bg.regular ? bg.regular_tiles->vram().value() : bg.affine_tiles[bg.front]->vram().value();
-            video_upload::upload(scenery_pixels(plane)[0], bg.bytes / 32, target[0]);
+            if (plane && _bands && _bands->split)
+            {
+                auto bottom = bg.affine_tiles[bg.front ^ 1]->vram().value();
+                video_upload::upload(scenery_pixels(1)[0], 512, target[0]);
+                video_upload::upload(scenery_pixels(1)[512], 256, bottom[0]);
+                video_upload::upload(band_tail()[0], 256, bottom[256]);
+            }
+            else
+                video_upload::upload(scenery_pixels(plane)[0], bg.bytes / 32, target[0]);
             bg.cursor = bg.bytes;
         }
         if (bg.map_pending)

@@ -5,7 +5,8 @@
   "rom_scripts": "all",
   "budgets": {
     "rom_bytes": 33554432,
-    "graphics_bytes": 17858560,
+    "graphics_bytes": 18848560,
+    "cg_band_bytes": 990000,
     "audio_reserve_bytes": 8388608,
     "other_reserve_bytes": 2097152
   },

@@ -29,14 +29,26 @@ static void native_pixels(void)
     unsigned palette = core->busRead32(core, asset + 8), map = core->busRead32(core, at),
              columns = core->busRead8(core, at + 8);
     int left = (core->busRead16(core, asset + 16) - 240) / 2 + core->busRead8(core, at + 9) + (int)state().pan;
+    unsigned bands = elf_symbol("cg_band_offsets");
+    unsigned offset = core->busRead32(core, bands + (at - data) / 12 * 4);
+    unsigned header = bands + offset, split = core->busRead8(core, header + 2);
+    unsigned compact = header + 8 + 512 * 2;
     unsigned errors = 0;
     for (unsigned y = 0; y < 160; ++y)
         for (unsigned x = 0; x < 240; ++x)
         {
             unsigned sx = (unsigned)(left + (int)x), cell = core->busRead16(core, map + (y / 8 * columns + sx / 8) * 2);
+            if (offset)
+            {
+                unsigned local = core->busRead8(core, compact + y / 8 * columns + sx / 8);
+                unsigned bank = y / 8 >= split;
+                cell = core->busRead16(core, header + 8 + (bank * 256 + local) * 2);
+            }
             unsigned tx = cell & 1024 ? 7 - sx % 8 : sx % 8, ty = cell & 2048 ? 7 - y % 8 : y % 8;
-            unsigned offset = core->busRead32(core, tiles + (cell & 1023) * 4) & 0x7fffffffu;
-            unsigned color = core->busRead8(core, payload + offset + ty * 8 + tx),
+            unsigned index = cell & 1023;
+            unsigned source = index >= 512 ? header + core->busRead16(core, header + 6) + (index - 512) * 64
+                                           : payload + (core->busRead32(core, tiles + index * 4) & 0x7fffffffu);
+            unsigned color = core->busRead8(core, source + ty * 8 + tx),
                      rgb = core->busRead16(core, palette + color * 2);
             unsigned r = rgb & 31, g = (rgb >> 5) & 31, b = (rgb >> 10) & 31;
             unsigned expected = ((r << 3) | (r >> 2)) | (((g << 3) | (g >> 2)) << 8) | (((b << 3) | (b >> 2)) << 16);
@@ -44,8 +56,8 @@ static void native_pixels(void)
         }
     if (errors)
         fprintf(stderr, "native CG %u image %u pixel errors %u left %d\n", state().image, image, errors, left);
-    expect(!errors, "ordinary BG H/V output matches every encoded native pixel");
-    expect((core->busRead16(core, 0x04000000) & 7) == 0, "clear native CG uses Mode 0");
+    expect(!errors, "native CG matches every encoded pixel across both bands");
+    expect((core->busRead16(core, 0x04000000) & 7) == !!offset, "native CG uses its assigned BG mode");
 }
 static gallery_runtime_profile state(void)
 {
@@ -222,21 +234,20 @@ int main(int argc, char** argv)
     tap(KEY_A);
     measured(900);
     screenshot(output, "source-first");
-    expect((core->busRead16(core, 0x04000000) & 7) == (unsigned)(trial ? 1 : 0),
-           "story static CG uses Mode 0; rotated Trial CG retains affine Mode 1");
+    expect((core->busRead16(core, 0x04000000) & 7) == 1, "two-bank story and rotated trial CGs use affine Mode 1");
     if (!trial)
     {
         uint32_t original = frame_hash();
         tap(KEY_START);
         tap(KEY_B);
         measured(180);
-        expect(frame_hash() == original && !(core->busRead16(core, 0x04000000) & 7),
+        expect(frame_hash() == original && (core->busRead16(core, 0x04000000) & 7) == 1,
                "pause restores the clear story CG and decorated panel exactly");
         tap(KEY_L);
         measured(180);
         tap(KEY_B);
         measured(180);
-        expect(frame_hash() == original && !(core->busRead16(core, 0x04000000) & 7),
+        expect(frame_hash() == original && (core->busRead16(core, 0x04000000) & 7) == 1,
                "history restores the clear story CG and decorated panel exactly");
     }
     if (!trial)

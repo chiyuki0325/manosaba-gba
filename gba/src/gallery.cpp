@@ -1,5 +1,6 @@
 #include "video_upload.h"
 #include "gallery.h"
+#include "cg_bands.h"
 #include "gallery_data.h"
 #include "save_ui_data.h"
 #include "gallery_runtime.h"
@@ -28,6 +29,8 @@ void gallery::protect() const
 {
     if (_bg)
         video_upload::protect(*_bg);
+    if (_bottom)
+        cg_bands::protect(*_bottom);
     if (_regular)
         video_upload::protect(*_regular);
 }
@@ -52,6 +55,12 @@ bool gallery::seen(int image, const save_system& progress) const
 }
 void gallery::suspend()
 {
+    if (_bands)
+    {
+        cg_bands::stop();
+        _bands = nullptr;
+        _bottom.reset();
+    }
     _bg.reset();
     _tiles.reset();
     _regular.reset();
@@ -89,7 +98,16 @@ void gallery::position()
         return;
     }
     _bg->set_scale(_native ? bn::fixed(1) : bn::fixed(240) / asset.width);
-    _bg->set_position(-_pan, 0);
+    _bg->set_position((_native ? asset.width % 2 : 0) - _pan, 0);
+    if (_bands)
+        _bands->position(*_bg, *_bottom);
+}
+int gallery::image_bytes() const
+{
+    if (_bands)
+        return 32768;
+    int asset = gallery_images[_image].asset;
+    return (_regular ? regular_graphic(asset)->count : graphic_assets[asset].variants[0].count) * 64;
 }
 bool gallery::update(bool ready, const save_system& progress)
 {
@@ -125,8 +143,7 @@ bool gallery::update(bool ready, const save_system& progress)
     }
     if (_mode)
     {
-        int asset = gallery_images[_image].asset;
-        if (_upload < (_regular ? regular_graphic(asset)->count : graphic_assets[asset].variants[0].count) * 64)
+        if (_upload < image_bytes())
             return false;
         if (bn::keypad::l_pressed() || bn::keypad::r_pressed())
         {
@@ -289,7 +306,8 @@ void gallery::draw(text_canvas& canvas, const save_system& progress)
             _palette = bn::bg_palette_ptr::create(
                 bn::bg_palette_item(bn::span<const bn::color>(reinterpret_cast<const bn::color*>(asset.palette), 112),
                                     bn::bpp_mode::BPP_8));
-            if (_native && regular_graphic(gallery_images[_image].asset))
+            _bands = cg_bands::find(gallery_images[_image].asset);
+            if (!_bands && _native && regular_graphic(gallery_images[_image].asset))
             {
                 _regular_tiles = bn::regular_bg_tiles_ptr::allocate(
                     regular_graphic(gallery_images[_image].asset)->count * 2, bn::bpp_mode::BPP_8, false);
@@ -301,7 +319,14 @@ void gallery::draw(text_canvas& canvas, const save_system& progress)
             else
             {
                 _tiles = bn::affine_bg_tiles_ptr::allocate(512, false);
-                expand_affine_map(asset, asset.variants[0], graphic_map_cells);
+                if (_bands)
+                {
+                    _bottom = bn::affine_bg_tiles_ptr::allocate(512, false);
+                    _bands->expand_map(asset.width);
+                    _bands->decode(gallery_images[_image].asset, 0, 512, video_upload::scenery, 0);
+                }
+                else
+                    expand_affine_map(asset, asset.variants[0], graphic_map_cells);
                 auto map = video_upload::map(bn::affine_bg_map_item(graphic_map_cells[0], bn::size(64, 64)), *_tiles,
                                              *_palette);
                 _bg = bn::affine_bg_ptr::create(0, 0, map);
@@ -430,7 +455,7 @@ int gallery::commit(int bytes)
         return bytes;
     int asset = gallery_images[_image].asset;
     const auto& variant = graphic_assets[asset].variants[0];
-    int total = (_regular ? regular_graphic(asset)->count : variant.count) * 64;
+    int total = image_bytes();
     if (_map_pending && bytes >= 2048)
     {
         auto owner = _regular->map();
@@ -440,6 +465,15 @@ int gallery::commit(int bytes)
         _map_pending = false;
     }
     auto vram = _regular ? _regular_tiles->vram().value() : _tiles->vram().value();
+    if (_bands && _upload < total)
+    {
+        int count = bn::min(bytes, total - _upload);
+        if (_upload >= 16384)
+            vram = _bottom->vram().value();
+        bn::memory::copy(video_upload::scenery[_upload / 32], count / 32, vram[(_upload % 16384) / 32]);
+        _upload += count;
+        bytes -= count;
+    }
     while (bytes >= 64 && _upload < total)
     {
         unsigned offset = variant.tiles[_upload / 64] & 0x7fffffffu;

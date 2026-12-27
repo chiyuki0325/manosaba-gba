@@ -221,6 +221,7 @@ camera-test: all
 graphics-link: graphics-import
 	../python_workspace/.venv/bin/python ../python_workspace/encode_gba_graphics.py
 	../python_workspace/.venv/bin/python tools/graphics_cpp.py
+	OPENBLAS_NUM_THREADS=1 ../python_workspace/.venv/bin/python tools/cg_bands.py
 
 images: graphics-link story-ui nameplates
 

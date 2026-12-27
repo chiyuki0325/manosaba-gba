@@ -8,6 +8,7 @@
 namespace manosaba
 {
 class text_canvas;
+struct cg_bands;
 class save_system;
 class gallery
 {
@@ -31,7 +32,9 @@ class gallery
     bn::optional<bn::affine_bg_ptr> _bg;
     bn::optional<bn::regular_bg_ptr> _regular;
     bn::optional<bn::regular_bg_tiles_ptr> _regular_tiles;
-    bn::optional<bn::affine_bg_tiles_ptr> _tiles;
+    bn::optional<bn::affine_bg_tiles_ptr> _tiles, _bottom;
+    const cg_bands* _bands = nullptr;
+    int image_bytes() const;
     bn::optional<bn::bg_palette_ptr> _palette;
     int _selected = 0, _previous = -1, _image = -1, _mode = 0, _paint = 0, _cell = 0, _row = 0, _upload = 0, _pan = 0;
     unsigned _revision = 0;

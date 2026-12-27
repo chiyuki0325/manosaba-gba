@@ -23,6 +23,7 @@
 namespace manosaba
 {
 class text_canvas;
+struct cg_bands;
 class image_scene
 {
   public:
@@ -98,6 +99,8 @@ class image_scene
     const graphics_bank* _bank = nullptr;
     bn::optional<bn::bg_palette_ptr> _palette;
     background _backgrounds[2];
+    const cg_bands* _bands = nullptr;
+    void stop_bands();
     actor_slot _actors[3];
     int _actor_entities[3] = {0, 1, 2};
     uint32_t _selection_key = 0;
