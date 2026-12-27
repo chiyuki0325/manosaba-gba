@@ -29,7 +29,7 @@
         1
       ],
       "asset": "bgm002_001",
-      "volume": 768,
+      "volume": 1024,
       "intro_order": 0,
       "loop_order": 3,
       "direct_loop_order": 3,
@@ -85,7 +85,7 @@
         1
       ],
       "asset": "bgm006",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 1,
       "direct_loop_order": 0,
@@ -128,7 +128,7 @@
         1
       ],
       "asset": "bgm009",
-      "volume": 768,
+      "volume": 864,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -142,7 +142,7 @@
         1
       ],
       "asset": "bgm010",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -212,7 +212,7 @@
         1
       ],
       "asset": "bgm015_001",
-      "volume": 640,
+      "volume": 832,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -226,7 +226,7 @@
         2
       ],
       "asset": "bgm015_002",
-      "volume": 640,
+      "volume": 832,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -268,7 +268,7 @@
         1
       ],
       "asset": "bgm019",
-      "volume": 512,
+      "volume": 640,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -439,7 +439,7 @@
         2
       ],
       "asset": "bgm030",
-      "volume": 768,
+      "volume": 1024,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -453,7 +453,7 @@
         1
       ],
       "asset": "bgm031",
-      "volume": 384,
+      "volume": 544,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -495,7 +495,7 @@
         1
       ],
       "asset": "bgm034",
-      "volume": 512,
+      "volume": 320,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -509,7 +509,7 @@
         2
       ],
       "asset": "bgm034_002",
-      "volume": 512,
+      "volume": 320,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -541,8 +541,8 @@
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
-      "default_loop": false,
-      "loop_verified": false,
+      "default_loop": true,
+      "loop_verified": true,
       "story_default_order": 0
     },
     {
@@ -582,7 +582,7 @@
         2
       ],
       "asset": "bgm039_002",
-      "volume": 362,
+      "volume": 724,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -610,7 +610,7 @@
         1
       ],
       "asset": "bgm041",
-      "volume": 640,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -625,7 +625,7 @@
         2
       ],
       "asset": "bgm042",
-      "volume": 768,
+      "volume": 864,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -654,7 +654,7 @@
         1
       ],
       "asset": "bgm044",
-      "volume": 512,
+      "volume": 640,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,
@@ -697,7 +697,7 @@
         1
       ],
       "asset": "bgm047_048_wrap",
-      "volume": 512,
+      "volume": 768,
       "intro_order": 0,
       "loop_order": 8,
       "direct_loop_order": 8,
@@ -753,7 +753,7 @@
         1
       ],
       "asset": "song004",
-      "volume": 768,
+      "volume": 1024,
       "intro_order": 0,
       "loop_order": 0,
       "direct_loop_order": 0,

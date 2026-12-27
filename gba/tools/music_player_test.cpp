@@ -167,10 +167,10 @@ int main()
     assert(module == koku_module && !strcmp(p::current_alias(), "Bgm_15_1"));
     // Act02 Chapter03 switches from positive to negative in both Trial12 and Bad01.
     c.path = "Bgm_34_1";
-    assert(p::execute(c) == music_result::started && order == 0 && gain == 512);
+    assert(p::execute(c) == music_result::started && order == 0 && gain == 320);
     int positive_module = module;
     c.path = "Bgm_34_2";
-    assert(p::execute(c) == music_result::started && module != positive_module && order == 0 && gain == 512);
+    assert(p::execute(c) == music_result::started && module != positive_module && order == 0 && gain == 320);
     // Both HirO versions deliberately share the current arrangement.
     c = {};
     c.path = "Bgm_37_1_Loop";
@@ -231,16 +231,16 @@ int main()
     c = {};
     c.path = "Bgm_48_1";
     c.parameters = music_has_path;
-    assert(p::execute(c) == music_result::started && order == 8 && gain == 512);
+    assert(p::execute(c) == music_result::started && order == 8 && gain == 768);
     int final_module = module;
     p::reset();
     c.parameters |= music_audition;
-    assert(p::execute(c) == music_result::started && module == final_module && order == 0 && gain == 512);
+    assert(p::execute(c) == music_result::started && module == final_module && order == 0 && gain == 768);
     p::reset();
     assert(!find_music_cue((1u << 12) | 47));
     c.intro = "Bgm_47_1";
     c.parameters = music_has_path | music_has_intro;
-    assert(p::execute(c) == music_result::started && module == final_module && order == 7 && gain == 512);
+    assert(p::execute(c) == music_result::started && module == final_module && order == 7 && gain == 768);
     p::reset();
     c.path = "Bgm_048_001_Loop";
     c.intro = "Bgm_047_001";

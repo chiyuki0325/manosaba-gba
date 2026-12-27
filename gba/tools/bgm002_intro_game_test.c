@@ -119,13 +119,12 @@ int main(int argc, char** argv)
     audio(90);
     expect(song() == intro_song && core->busRead8(core, layer + 1) != old_row, "pause menu keeps the motif playing");
     key(KEY_B);
-    // The checked-in music_player::state holds fade_total at24 and stopping
-    // at37. Observe actual VM events, without injecting a synthetic command.
-    for (int i = 0; i < 250 && !core->busRead8(core, music_state + 37); ++i)
+    // Observe the VM's fade via music_player::state::stop_on_fade.
+    unsigned stop_on_fade = music_state + 40;
+    for (int i = 0; i < 250 && !core->busRead8(core, stop_on_fade); ++i)
         key(KEY_A);
     unsigned fade = core->busRead32(core, music_state + 24);
-    expect(core->busRead8(core, music_state + 37) && fade >= 178 && fade <= 181,
-           "source217 starts the three-second fade");
+    expect(core->busRead8(core, stop_on_fade) && fade >= 178 && fade <= 181, "source217 starts the three-second fade");
     audio(fade + 4);
     expect(!core->busRead8(core, layer + 8), "Intro stops after its source fade");
     for (int i = 0; i < 100 && song() != full_song; ++i)

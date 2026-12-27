@@ -9,6 +9,11 @@
 static unsigned address, layer, continuity;
 static const char* output;
 static FILE* recorded_audio;
+static unsigned music_position(void)
+{
+    // Maxmod packs tick, row, order and pattern length into this word, low byte first.
+    return core->busRead32(core, layer) & 0x00ffffffu;
+}
 static credits_runtime_profile metric(void)
 {
     credits_runtime_profile p;
@@ -141,7 +146,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 30000; ++i)
         {
             previous_song = core->busRead32(core, layer + 24);
-            previous_position = core->busRead32(core, layer);
+            previous_position = music_position();
             core->setKeys(core, i % 8 < 2 ? KEY_A : 0);
             run(1);
             if (metric().active && metric().source)
@@ -153,8 +158,7 @@ int main(int argc, char** argv)
         core->setKeys(core, 0);
         expect(entered && metric().act == act, "formal source reaches its credits opcode");
         expect(core->busRead32(core, layer + 24) == previous_song, "formal credits entry keeps the active module");
-        expect(core->busRead32(core, layer) >= previous_position,
-               "formal credits entry does not rewind the playing music");
+        expect(music_position() >= previous_position, "formal credits entry does not rewind the playing music");
         ready();
         navigation_guard();
         check_frame();
@@ -249,7 +253,7 @@ int main(int argc, char** argv)
     ready();
     expect(metric().act == 2 && metric().source == 0, "standalone ending starts Act2");
     expect(core->busRead8(core, layer + 8), "empty debug music bus starts Song004");
-    unsigned music = core->busRead32(core, layer);
+    unsigned music = music_position();
     navigation_guard();
     for (int i = 0; i < 760; ++i)
         check_frame();
@@ -257,7 +261,7 @@ int main(int argc, char** argv)
     unsigned frozen = metric().pixel;
     run(90);
     expect(metric().pixel == frozen, "debug menu freezes scroll");
-    expect(core->busRead32(core, layer) != music, "menu keeps music advancing");
+    expect(music_position() != music, "menu keeps music advancing");
     key(KEY_START);
     ready();
     expect(metric().pixel <= frozen + 2, "menu close rebuilds at retained scroll position");

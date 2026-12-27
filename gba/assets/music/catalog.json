@@ -35,10 +35,10 @@
         "resource": "Bgm_2_1_Loop"
       }
     ],
-    "note": "新版原时序；末段缺器乐谱",
+    "note": "第三版混用，Voice Oohs 主唱、Choir Aahs 和声，补回尾奏钢琴过门",
     "source_variant": 1,
-    "description": "Voice Oohs；vocal后移705ms",
-    "volume": 768,
+    "description": "主唱与合唱混用，第三版",
+    "volume": 1024,
     "loop": true
   },
   {
@@ -124,7 +124,7 @@
         "resource": "Bgm_6_1"
       }
     ],
-    "volume": 512,
+    "volume": 768,
     "loop": true,
     "description": "双纹理长环境音效"
   },
@@ -193,8 +193,8 @@
       }
     ],
     "loop": true,
-    "volume": 768,
-    "description": "原谱纯钢琴"
+    "volume": 864,
+    "description": "纯钢琴，补音与力度修订"
   },
   {
     "id": "Bgm010",
@@ -213,8 +213,8 @@
       }
     ],
     "loop": true,
-    "volume": 512,
-    "description": "原谱弦乐合奏／钢琴"
+    "volume": 768,
+    "description": "弦乐合奏／钢琴，力度修订"
   },
   {
     "id": "Bgm011",
@@ -307,7 +307,7 @@
     ],
     "asset": "bgm015_002",
     "description": "6.3 Astra 重扒谱",
-    "volume": 640,
+    "volume": 832,
     "loop": true,
     "source_variant": 2,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -328,7 +328,7 @@
     ],
     "asset": "bgm015_001",
     "description": "6.3 Astra 重扒谱",
-    "volume": 640,
+    "volume": 832,
     "loop": true,
     "source_variant": 1,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -413,7 +413,7 @@
     ],
     "asset": "bgm019",
     "description": "重扒弦乐，6.3Astra重编曲",
-    "volume": 512,
+    "volume": 640,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -536,7 +536,7 @@
       "3-11"
     ],
     "asset": "bgm025",
-    "description": "原谱吉他／鼓组／定音鼓，96小节",
+    "description": "吉他与鼓组重编，96小节",
     "volume": 1024,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -675,7 +675,7 @@
       "1-04"
     ],
     "asset": "bgm029",
-    "description": "全声部合唱，原谱留白保留",
+    "description": "合唱 C 版，双元音应答",
     "volume": 768,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
@@ -709,7 +709,7 @@
       }
     ],
     "loop": true,
-    "volume": 768,
+    "volume": 1024,
     "description": "bloom钢琴版／原谱踏板",
     "title_override": "bloom (piano version)",
     "title_override_source": "用户核对 Bgm030；OST DISC3-17",
@@ -725,7 +725,7 @@
     ],
     "asset": "bgm031",
     "description": "管风琴MIDI版",
-    "volume": 384,
+    "volume": 544,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -754,7 +754,7 @@
     ],
     "loop": true,
     "volume": 512,
-    "description": "原配弦乐三重奏／分轨响度"
+    "description": "弦乐三重奏，长音与力度修订"
   },
   {
     "id": "Bgm033",
@@ -772,7 +772,7 @@
         "resource": "Bgm_33_1_Loop"
       }
     ],
-    "description": "原谱三轨，前奏后循环",
+    "description": "三轨 A 版，前奏后循环",
     "volume": 768,
     "loop": true
   },
@@ -792,7 +792,7 @@
         "resource": "Bgm_34_1"
       }
     ],
-    "volume": 512,
+    "volume": 320,
     "loop": true,
     "start_order": 0,
     "description": "6.3 Astra 重扒谱",
@@ -814,7 +814,7 @@
         "resource": "Bgm_34_2"
       }
     ],
-    "volume": 512,
+    "volume": 320,
     "loop": true,
     "start_order": 0,
     "description": "6.3 Astra 重扒谱",
@@ -852,7 +852,8 @@
       "1-21"
     ],
     "asset": "bgm036",
-    "description": "十六声道MIDI版",
+    "description": "6.3 Astra 重编曲",
+    "loop": true,
     "volume": 768,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -941,7 +942,7 @@
       }
     ],
     "loop": true,
-    "volume": 362,
+    "volume": 724,
     "source_variant": 2,
     "demo_title": "鐘楼の鐘 (-兆-)",
     "description": "6.3 Astra 重编曲",
@@ -963,7 +964,7 @@
         "resource": "Bgm_40_1_Loop"
       }
     ],
-    "description": "颤音琴／前奏一次",
+    "description": "颤音琴 B 版／前奏一次",
     "volume": 768,
     "loop": true
   },
@@ -983,10 +984,10 @@
         "resource": "Bgm_41_1"
       }
     ],
-    "volume": 640,
+    "volume": 768,
     "loop": true,
     "start_order": 0,
-    "description": "小提琴／轻弦乐；覆盖音去重"
+    "description": "小提琴与弦乐，连弓与尾奏修订"
   },
   {
     "id": "Bgm042",
@@ -997,7 +998,7 @@
     ],
     "asset": "bgm042",
     "description": "钢琴草案，版本待确认",
-    "volume": 768,
+    "volume": 864,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -1050,7 +1051,7 @@
     ],
     "asset": "bgm044",
     "description": "钢琴MIDI版",
-    "volume": 512,
+    "volume": 640,
     "loop": true,
     "title_source": "original_scripts/ja/Debug/Debug_SoundTest.nani",
     "variants": [
@@ -1112,7 +1113,7 @@
     ],
     "asset": "bgm047_048_wrap",
     "title_source": "original_music/BGM_OST对照.md (audio match; absent from SoundTest)",
-    "volume": 512,
+    "volume": 768,
     "loop": true,
     "start_order": 0,
     "description": "正曲 6.3 Astra 重扒谱"
@@ -1170,8 +1171,9 @@
       "1-22"
     ],
     "asset": "song004",
-    "description": "长笛／钢琴声部修订",
-    "loop": true
+    "description": "第三版长笛主奏，钢琴与弦乐",
+    "loop": true,
+    "volume": 1024
   },
   {
     "id": "Ambi003",
