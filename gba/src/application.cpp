@@ -50,13 +50,19 @@ void application::handle_home(home_action action)
         _home.open(1);
         _redraw = true;
         break;
+    case home_action::guide:
+        _home.open(home_screen::guide_page);
+        _redraw = true;
+        break;
     case home_action::settings:
         _home.open(2);
         saves.editing_settings(true);
         _redraw = true;
         break;
     case home_action::back:
-        if (_home.page() == 2)
+        if (_home.page() == home_screen::guide_page)
+            _home.open(1, false, home_screen::guide_row);
+        else if (_home.page() == 2)
         {
             saves.editing_settings(false);
             _home.open(1);

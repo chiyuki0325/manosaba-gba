@@ -33,8 +33,7 @@ static uint32_t dialogue_pixels(void)
 }
 static void options(void)
 {
-    for (int i = 0; i < 4; ++i)
-        tap(KEY_DOWN);
+    tap(KEY_UP);
     tap(KEY_A);
     expect(home().page == 2, "settings page opens");
 }

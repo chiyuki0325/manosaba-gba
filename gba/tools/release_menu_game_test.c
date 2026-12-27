@@ -19,12 +19,34 @@ static void tap(unsigned keys)
     core->setKeys(core, 0);
     frames(100);
 }
-static void options(void)
+static void check_guide(const char* out)
 {
-    for (int i = 0; i < 4; ++i)
-    {
-        tap(KEY_DOWN);
-    }
+    tap(KEY_UP);
+    tap(KEY_UP);
+    expect(home().selected == 4, "guide sits between music and options");
+    uint32_t menu = frame_hash();
+    screenshot(out, "guide-menu");
+    tap(KEY_A);
+    expect(home().page == 3 && home().selected == 0, "guide opens on dialogue controls");
+    uint32_t first = frame_hash();
+    screenshot(out, "guide-1");
+    tap(KEY_RIGHT);
+    uint32_t second = frame_hash();
+    screenshot(out, "guide-2");
+    tap(KEY_RIGHT);
+    uint32_t third = frame_hash();
+    screenshot(out, "guide-3");
+    expect(first != second && second != third && first != third, "all three guide pages are distinct");
+    tap(KEY_RIGHT);
+    expect(frame_hash() == first, "right wraps to the first guide page");
+    tap(KEY_LEFT);
+    expect(frame_hash() == third, "left wraps to the last guide page");
+    tap(KEY_B);
+    expect(home().page == 1 && home().selected == 4 && frame_hash() == menu, "B restores guide row and menu pixels");
+}
+static void options(unsigned direction)
+{
+    tap(direction);
     tap(KEY_A);
     expect(home().page == 2 && home().selected == 0, "formal options open at dialogue speed");
 }
@@ -53,7 +75,7 @@ static void check_options(const char* out)
     core->reset(core);
     wait_for_title();
     tap(KEY_A);
-    options();
+    options(KEY_UP);
     tap(KEY_UP);
     expect(frame_hash() == corrected, "LCD compensation survives reset");
     tap(KEY_UP);
@@ -93,7 +115,8 @@ int main(int argc, char** argv)
     tap(KEY_L | KEY_R);
     expect(home().page == 0, "title ignores debug/menu shortcuts");
     tap(KEY_A);
-    options();
+    check_guide(argv[2]);
+    options(KEY_DOWN);
     check_options(argv[2]);
     screenshot(argv[2], "options-release");
     tap(KEY_B);
@@ -139,7 +162,7 @@ int main(int argc, char** argv)
     frames(60);
     expect(core->busRead32(core, save_address) != 2, "settings and pause return to story");
     screenshot(argv[2], "story-release");
-    puts("PASS: six settings, LCD correction and reset; title, music, gallery, load, new game and pause return paths");
+    puts("PASS: three guide pages, six settings, LCD correction and reset; title, music, gallery, load and pause");
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
     mLogSetDefaultLogger(0);

@@ -65,7 +65,7 @@ src/music_room_data.cpp assets/music-room/catalog.json &: tools/music_room_asset
 	../python_workspace/.venv/bin/python tools/music_room_assets.py
 
 home-assets: src/home_art.cpp src/home_art.h src/home_bytes.s assets/home/home.bin
-src/home_art.cpp src/home_art.h src/home_bytes.s assets/home/home.bin &: tools/home_assets.py tools/title_screen_mockups.py tools/start_menu_mockups.py tools/image_encoding.py tools/story.py tools/font.py tools/witch_book_icons.py ../manosaba-web/public/Home/Background/Background_1.png ../manosaba-web/public/Home/Background/Background_2.png ../manosaba-web/public/Home/TitleLogo@ZhHans.png $(wildcard ../manosaba-web/public/UI_Adv/Choice/*.png)
+src/home_art.cpp src/home_art.h src/home_bytes.s assets/home/home.bin &: assets/home/title.pal tools/home_assets.py tools/title_screen_mockups.py tools/start_menu_mockups.py tools/controls_guide.py tools/image_encoding.py tools/story.py tools/font.py tools/witch_book_icons.py ../manosaba-web/public/Home/Background/Background_1.png ../manosaba-web/public/Home/Background/Background_2.png ../manosaba-web/public/Home/TitleLogo@ZhHans.png $(wildcard ../manosaba-web/public/UI_Adv/Choice/*.png)
 	OPENBLAS_NUM_THREADS=1 PYTHONPATH=tools:../python_workspace ../python_workspace/.venv/bin/python tools/home_assets.py
 
 .PHONY: gallery-assets gallery-test

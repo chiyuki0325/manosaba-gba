@@ -26,16 +26,30 @@ def background():
 def frame(im,x,y,w,h,selected):
  path='ChoicesFrame_Highlighted' if selected else 'ChoiceFrame_Default';im.alpha_composite(Image.open(ART/(path+'.png')).convert('RGBA').resize((w,h),Image.Resampling.LANCZOS),(x,y))
 
+MAIN_ITEMS = ("新游戏", "载入", "画廊", "音乐馆", "操作说明", "选项")
+
+
+def row_box(settings, index):
+    return (16, 20 + 23 * index, 208, 23) if settings else (36, 3 + 26 * index, 168, 24)
+
+
+def menu_row(im, settings, index, selected):
+    x, y, w, h = row_box(settings, index)
+    frame(im, x, y, w, h, selected)
+    if not settings:
+        center(im, y + 5, MAIN_ITEMS[index])
+
+
 def main_page(selected=0):
  im=background()
- for index,label in enumerate(('新游戏','载入','画廊','音乐馆','选项')):
-  y=4+31*index;frame(im,36,y,168,28,index==selected);center(im,y+7,label)
+ for index in range(len(MAIN_ITEMS)):
+  menu_row(im,False,index,index==selected)
  return im
 
 def options(hints=True,selected=3,debug=True,breaks=True):
  im=background();center(im,5,'选项')
- for index,(label,value) in enumerate((('对话速度','< 标准 >'),('音乐音量','<100%>'),('音效音量','<100%>'),('原作文字拆行','< 开 >' if breaks else '< 关 >'),('debug入口','') if debug else ('重要分支选项提示','< 开 >' if hints else '< 关 >'))):
-  y=24+25*index;frame(im,16,y,208,24,index==selected)
+ for index,(label,value) in enumerate((('对话速度','< 标准 >'),('音乐音量','<100%>'),('音效音量','<100%>'),('原作文字拆行','< 开 >' if breaks else '< 关 >'),('debug入口','') if debug else ('重要分支选项提示','< 开 >' if hints else '< 关 >'),('原装屏色彩补偿','< 关 >'))):
+  y=row_box(True,index)[1];menu_row(im,True,index,index==selected)
   if value:
    text(im,39,y+5,label);width=sum(6 if ord(ch)<128 else 12 for ch in value);text(im,197-width,y+5,value)
   else:center(im,y+5,label)
@@ -51,5 +65,5 @@ def main():
  for index,(label,path) in enumerate((('TITLE / EMA','ema-native.png'),('TITLE / HIRO','hiro-native.png'),('START MENU','start-menu-native.png'),('OPTIONS','options-native.png'))):
   x=20+(index%2)*1000;y=14+(index//2)*740;d.text((x,y),label,fill='#292328',font=f);sheet.paste(Image.open(OUT/path).resize((960,640),Image.Resampling.NEAREST),(x,y+47))
  sheet.save(OUT/'flow-comparison.png')
- (OUT/'menus.json').write_text(json.dumps(dict(flow=['title:A -> start-menu','start-menu: 新游戏 / 载入 / 画廊 / 音乐馆 / 选项','options: 对话速度 / 音乐音量 / 音效音量 / 重要分支选项提示 / debug入口','debug入口 -> existing demo menu'],choice_art='Existing UI_Adv/Choice background and highlighted/default frames; no danger skulls on ordinary menu rows.',font='Existing12px pixel font with1px black shadow',settings=dict(dialogue_speed=['慢','标准','快','即时'],music_volume='independent0..100%, current mix preserved at100%',sfx_volume='independent0..100%, current mix preserved at100%',important_choice_hints='on by default; controls only the danger skull icon',debug_entry='opens current demo/debug screen'),persistence='Options are cartridge-global, independent of story-slot rollback; preserve old Flash records.',stage='Mockups only; implementation pending after first appearance review.'),ensure_ascii=False,indent=2)+'\n');print(OUT)
+ (OUT/'menus.json').write_text(json.dumps(dict(flow=['title:A -> start-menu','start-menu: 新游戏 / 载入 / 画廊 / 音乐馆 / 操作说明 / 选项','options: 对话速度 / 音乐音量 / 音效音量 / 原作文字拆行 / 重要分支选项提示或debug入口 / 原装屏色彩补偿','debug入口 -> existing demo menu'],choice_art='Existing UI_Adv/Choice background and highlighted/default frames; no danger skulls on ordinary menu rows.',font='Existing12px pixel font with1px black shadow',settings=dict(dialogue_speed=['慢','标准','快','即时'],music_volume='independent0..100%, current mix preserved at100%',sfx_volume='independent0..100%, current mix preserved at100%',important_choice_hints='on by default; controls only the danger skull icon',debug_entry='opens current demo/debug screen'),persistence='Options are cartridge-global, independent of story-slot rollback; preserve old Flash records.',stage='Mockups only; implementation pending after first appearance review.'),ensure_ascii=False,indent=2)+'\n');print(OUT)
 if __name__=='__main__':main()

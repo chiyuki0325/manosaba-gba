@@ -12,6 +12,7 @@ enum class home_action
     load,
     gallery,
     music,
+    guide,
     settings,
     disable_breaks,
     debug,
@@ -20,6 +21,8 @@ enum class home_action
 class home_screen
 {
   public:
+    static constexpr int guide_page = 3;
+    static constexpr int guide_row = 4;
     void open(int page, bool hiro = false, int selected = 0);
     void title();
     void repaint();
@@ -41,7 +44,7 @@ class home_screen
   private:
     int row_count() const
     {
-        return _page == 2 ? 6 : _page == 1 ? 5 : 0;
+        return _page == 1 || _page == 2 ? 6 : 0;
     }
     int _page = 0, _selected = 0, _paint = 0, _dirty = 0, _fade = 32;
     bool _hiro = false, _music = false, _shown = false;

@@ -39,8 +39,7 @@ int main(int argc, char** argv)
     core->reset(core);
     wait_for_title();
     press(KEY_A);
-    for (int i = 0; i < 4; ++i)
-        press(KEY_DOWN);
+    press(KEY_UP);
     press(KEY_A);
     press(KEY_RIGHT);
     press(KEY_RIGHT);

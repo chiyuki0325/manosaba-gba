@@ -21,10 +21,7 @@ void home_screen::open(int page, bool hiro, int selected)
 {
     _page = page;
     _selected = selected;
-    _paint = 0;
-    _dirty = (1 << row_count()) - 1;
-    _shown = false;
-    _advance.reset();
+    repaint();
     if (!page)
     {
         _hiro = hiro;
@@ -93,6 +90,18 @@ home_action home_screen::update(text_canvas& canvas, save_system& saves)
         return action ? home_action::start : home_action::none;
     if (bn::keypad::b_pressed())
         return home_action::back;
+    if (_page == guide_page)
+    {
+        int direction = int(bn::keypad::right_pressed()) - int(bn::keypad::left_pressed());
+        if (direction)
+        {
+            constexpr int pages = sizeof(home_guide) / sizeof(home_guide[0]);
+            _selected = (_selected + direction + pages) % pages;
+            repaint();
+            play_ui_sound(ui_sound::move);
+        }
+        return home_action::none;
+    }
     int previous = _selected;
     int count = row_count();
     if (bn::keypad::up_pressed())
@@ -141,8 +150,8 @@ home_action home_screen::update(text_canvas& canvas, save_system& saves)
             }
             return home_action::none;
         }
-        constexpr home_action entries[] = {home_action::new_game, home_action::load, home_action::gallery,
-                                           home_action::music, home_action::settings};
+        constexpr home_action entries[] = {home_action::new_game, home_action::load,  home_action::gallery,
+                                           home_action::music,    home_action::guide, home_action::settings};
         return entries[_selected];
     }
     return home_action::none;
@@ -153,32 +162,25 @@ void home_screen::draw(text_canvas& canvas, const save_system& saves)
     {
         bool reload = _paint < 0;
         _paint = 0;
-        bool loaded = canvas.picture(_page ? home_menus[_page - 1] : home_titles[_hiro], reload);
+        const auto& picture = !_page ? home_titles[_hiro] : _page == guide_page ? home_guide[_selected] : home_menu;
+        bool loaded = canvas.picture(picture, reload);
         canvas.visible(false);
         if (loaded)
         {
             canvas.visible(true);
             _shown = true;
-            _paint = _page ? 1 : 2;
+            _paint = _dirty ? 1 : 2;
             if (_page == 2)
                 canvas.text(108, 5, "选项");
         }
         return;
     }
-    if (!_page)
-        return;
     for (int row = 0; row < row_count(); ++row)
         if (_dirty & (1 << row))
         {
-            const auto& image = home_rows[_page - 1][bn::min(row, 4)][row == _selected];
-            if (_page == 1)
-            {
-                canvas.stamp(image.x, image.y, image.width, image.height, image.pixels);
-                const char* names[] = {"新游戏", "载入", "画廊", "音乐馆", "选项"};
-                int w = row == 1 || row == 2 || row == 4 ? 24 : 36;
-                canvas.text((240 - w) / 2, 11 + 31 * row, names[row]);
-            }
-            else
+            const auto& image = home_rows[_page - 1][row][row == _selected];
+            canvas.stamp(image.x, image.y, image.width, image.height, image.pixels);
+            if (_page == 2)
             {
                 const char* names[] = {"对话速度",
                                        "音乐音量",
@@ -186,10 +188,7 @@ void home_screen::draw(text_canvas& canvas, const save_system& saves)
                                        "原作文字拆行",
                                        MANOSABA_DEBUG_MENU ? "debug入口" : "重要分支选项提示",
                                        "原装屏色彩补偿"};
-                // Reuse the five baked frames, trimming one blank scanline for six rows.
-                int top = 20 + 23 * row;
-                canvas.stamp(image.x, top, image.width, 23, image.pixels);
-                int y = top + 5;
+                int y = image.y + 5;
                 if (row == 4 && MANOSABA_DEBUG_MENU)
                     canvas.text(93, y, names[row]);
                 else

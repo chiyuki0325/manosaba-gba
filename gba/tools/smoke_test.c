@@ -268,8 +268,7 @@ int main(int argc, char** argv)
     press(KEY_B);
     expect(frame_hash() == boot, "B returns from the start menu to the title");
     press(KEY_A);
-    for (int i = 0; i < 4; ++i)
-        press(KEY_DOWN);
+    press(KEY_UP);
     press(KEY_A);
     uint32_t options = frame_hash();
     expect(options != menu, "options page differs from the start menu");
