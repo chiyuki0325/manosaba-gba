@@ -44,6 +44,12 @@ make -C gba prepare-assets
 
 法庭固定镜位的 OBJ 拼块偏移由 `trial_alignment.py` 从准备好的立绘、镜位和裁切线生成，随 `trial-resources` 更新。只调整拼块位置，复用贴图和原倍率；无法在保持下缘及扫描线预算的前提下改善的镜位保留原位。可以单独运行 `make -C gba trial-alignment-assets`，无需原始素材。
 
+`graphics-link` 在生成图形目录后运行 `tools/cg_bands.py`。它用宿主端 `cg_closeups.cpp` 重放编译后的舞台，给非旋转放大镜头优先分配图格，再按画质收益选择其他补充资源。图包上限为 `assets/graphical-story.json` 的 `cg_band_bytes`，已包含在图形总预算中。手工优先组及特写范围在 `cg_bands.py` 中，逐图增益与特写统计输出到 `build-generated/reports/cg-bands.json` 和 `cg-closeups.csv`。日常构建只需准备好的 `assets/graphics/cg-bands.bin`。
+
+普通背景由 `tools/background_bands.py` 从导入图和原码本生成 `assets/graphics/background-bands.bin`，按共享图形资源编号索引，单独计入 `background_band_bytes`。正式链接时，`graphics_cpp.py` 将带空白边框的仿射地图缩到图像范围，逐张验证还原结果并重算图块偏移。导入缓存保留完整地图。更新图形归档时应同步生成两个增强包和图形目录。
+
+音频预算为 9,133,100 B。`rom_budget.py` 只为尚未使用的音频额度留空间。
+
 ### 人工调整在哪里
 
 | 输入 | 用途 |
@@ -73,7 +79,7 @@ make -C gba prepare-assets
 
 ## B：准备资产到游戏
 
-需要 GNU Make、Python 3、宿主 C 编译器及 GBA C/C++ 工具链。当前固定 Butano 21.10.0；`setup_butano.py` 检查固定提交，`setup_mmutil.py` 构建固定版本转换器。Wonderful 在 `/opt/wonderful` 时自动识别；也可设置 `DEVKITARM` 或 `WONDERFUL_TOOLCHAIN`，外部 Butano 用 `BUTANO=/path/to/butano/butano`。
+需要 GNU Make、GNU patch、Python 3、宿主 C 编译器及 GBA C/C++ 工具链。当前固定 Butano 21.10.0；`setup_butano.py` 检查固定提交，`setup_mmutil.py` 构建固定版本转换器。Wonderful 在 `/opt/wonderful` 时自动识别；也可设置 `DEVKITARM` 或 `WONDERFUL_TOOLCHAIN`，外部 Butano 用 `BUTANO=/path/to/butano/butano`。
 
 ```sh
 make -C gba setup
@@ -104,6 +110,10 @@ make -C gba SAVE_BACKEND=sram -j12
 - `tools/music_cues.py`：读取上述配置和 XM 头，生成 C++ 映射；可选 `--audit DIR` 额外输出源剧本覆盖报告。
 
 mmutil 统一打包并去重音乐与音效采样，不能并发运行多个共用临时目录的转换器。音乐不保存播放坐标；读档从逻辑曲目入口起播。
+
+四种构建都由 `Butano.mk` 将 [Maxmod 补丁](../gba/tools/maxmod/mixer.patch)应用到各自构建目录内的汇编副本，保留上游源码。`tools/maxmod/piano_offsets.py` 从压缩后的音库和模块表生成钢琴采样偏移。当前 044、009 都是单乐器模块，合计六组连续采样和一组独立高音采样。调整这两首的配器或采样布局时需同步核对地址生成规则。
+
+音乐馆曲名由 `tools/music_room_titles.py` 使用准备好的 `src/font_data.c` 和 `assets/music-room/catalog.json` 排成列表与播放状态两套图块条，输出到各自构建目录的 `music_room_titles.inc`。默认构建不依赖试听目录。
 
 ## 可丢弃的目录
 
