@@ -115,6 +115,7 @@ class text_canvas
     void flat_screen(const uint16_t* palette);
     void pattern_screen(const ui_pattern& pattern);
     void pattern_restore(const ui_pattern& pattern, int x, int y, int width, int height);
+    void music_title(int track, int y, bool status);
     void choice_screen();
     void choice_button(int y, const char* label, bool highlighted, bool bad, int height = 40);
     int commit(int bytes);

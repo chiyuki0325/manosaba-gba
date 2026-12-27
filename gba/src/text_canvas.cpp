@@ -35,6 +35,8 @@ extern "C"
 
 namespace
 {
+#include "music_room_titles.inc"
+
 BN_DATA_EWRAM_BSS bn::tile canvas_tiles[1200];
 auto* const sprite_pixels = reinterpret_cast<bn::tile*>(manosaba::video_upload::book_pixels);
 BN_DATA_EWRAM_BSS bool sprite_dirty[1024];
@@ -1383,6 +1385,27 @@ void text_canvas::pattern_restore(const ui_pattern& pattern, int x, int y, int w
             dirty(index);
             _occupied[index] = true;
         }
+}
+// Music room backgrounds already mark the entire row or status line dirty.
+void text_canvas::music_title(int track, int y, bool status)
+{
+    static_assert(white == 1 && shadow == 6);
+    int label = track * 2 + int(status);
+    int column = status ? 8 : 5;
+    for (int strip = title_offsets[label]; strip < title_offsets[label + 1]; ++strip, ++column)
+    {
+        const uint16_t* words = title_words + 13 * title_strips[strip];
+        for (int row = 0; row < 13; ++row)
+        {
+            unsigned packed = words[row];
+            if (!packed)
+                continue;
+            unsigned value = expand_pixels[packed & 255] | (unsigned(expand_pixels[packed >> 8]) << 16);
+            unsigned mask = ((value | (value >> 1)) & 0x11111111u) * 15;
+            auto& out = canvas_tiles[(y + row) / 8 * 30 + column].data[(y + row) % 8];
+            out = (out & ~mask) | value;
+        }
+    }
 }
 void text_canvas::pattern_screen(const ui_pattern& pattern)
 {

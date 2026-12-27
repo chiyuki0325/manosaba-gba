@@ -135,10 +135,15 @@ void music_room::controls(text_canvas& canvas, bool disabled)
 void music_room::row(text_canvas& canvas, int row, const save_system& progress)
 {
     int y = 27 + row * 18, index = _selected / page_size * page_size + row;
-    canvas.pattern_restore(music_room_background, 8, y - 2, 224, 18);
+    bool selected = index == _selected;
+    // The selection rectangle overwrites the first 17 scanlines.
+    if (selected)
+        canvas.pattern_restore(music_room_background, 8, y + 15, 224, 1);
+    else
+        canvas.pattern_restore(music_room_background, 8, y - 2, 224, 18);
     if (index >= music_room_count)
         return;
-    bool selected = index == _selected, unlocked = progress.music_unlocked(music_room_tracks[index].bit);
+    bool unlocked = progress.music_unlocked(music_room_tracks[index].bit);
     if (selected)
     {
         canvas.rectangle(8, y - 2, 224, 17, text_canvas::warning);
@@ -150,8 +155,10 @@ void music_room::row(text_canvas& canvas, int row, const save_system& progress)
             canvas.rectangle(13 + x, y + 4 + x / 2, 1, 7 - x, text_canvas::accent);
     auto number = bn::format<8>("{}{}", index < 9 ? "0" : "", index + 1);
     canvas.text(24, y + 1, number.c_str(), unlocked ? text_canvas::muted : text_canvas::dark, 42, y + 14);
-    canvas.text(43, y + 1, unlocked ? music_room_tracks[index].title : "未收集",
-                unlocked ? text_canvas::white : text_canvas::dark, 228, y + 14);
+    if (unlocked)
+        canvas.music_title(index, y + 1, false);
+    else
+        canvas.text(43, y + 1, "未收集", text_canvas::dark, 228, y + 14);
 }
 void music_room::status(text_canvas& canvas)
 {
@@ -161,7 +168,7 @@ void music_room::status(text_canvas& canvas)
         for (int x = 0; x < 5; ++x)
             canvas.rectangle(10 + x, 126 + x / 2, 1, 7 - x, text_canvas::accent);
         canvas.text(22, 123, "播放中", text_canvas::accent, 64, 137);
-        canvas.text(65, 123, music_room_tracks[_playing].title, text_canvas::white, 191, 137);
+        canvas.music_title(_playing, 123, true);
     }
     else
         canvas.text(10, 123, "随剧情收集", text_canvas::muted, 191, 137);
