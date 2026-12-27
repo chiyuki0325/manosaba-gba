@@ -297,12 +297,21 @@ static void verify_scanline(unsigned cycles, unsigned limit, unsigned objects, u
     ++checked_cases;
     color_t current[240 * 160], reference[240 * 160];
     memcpy(current, pixels, sizeof(current));
+    // mGBA's core state excludes cartridge bytes. Neither speculative frame
+    // may leave a pending autosave or collection write in the next run.
+    static uint8_t cartridge[SIZE_CART_FLASH1M];
+    struct GBASavedata* savedata = &gba->memory.savedata;
+    size_t size = GBASavedataSize(savedata);
+    if (size)
+        memcpy(cartridge, savedata->data, size);
     expect(core->saveState(core, diagnostic_state), "save paired-frame state");
     dirty_renderer();
     core->runFrame(core);
     memcpy(reference, pixels, sizeof(reference));
     trial_runtime_profile next = metric();
     expect(core->loadState(core, diagnostic_state), "restore paired-frame state");
+    if (size)
+        memcpy(savedata->data, cartridge, size);
     dirty_renderer();
     struct GBAVideoRenderer* renderer = gba->video.renderer;
     native_scanline = renderer->drawScanline;
@@ -327,6 +336,8 @@ static void verify_scanline(unsigned cycles, unsigned limit, unsigned objects, u
         screenshot(directory, name);
     }
     expect(core->loadState(core, diagnostic_state), "restore production state after diagnostic");
+    if (size)
+        memcpy(savedata->data, cartridge, size);
     dirty_renderer();
     memcpy(pixels, current, sizeof(current));
     fprintf(events,
